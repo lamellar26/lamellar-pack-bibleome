@@ -1,17 +1,18 @@
-"""OPT7 + OPT11: High-juice OIA -> Pure-CPU Hybrid RAG KAL flywheel.
+"""OPT7 + OPT11 + 3-Slot Synergy: High-juice OIA -> Pure-CPU Hybrid RAG KAL flywheel.
 
-Design principles (anti-collapse & zero-peek):
-1. WRITE GATE: Only verified OIA JSON that passed all 5 gates + API import + quality filter
-   (non-empty theses, observations, tensions, glossary) may enter `bibleome_oia.db`.
-2. DISTILLED BONES (not dogmatic verdicts): Store ref, meta title/principle, key theses,
-   key original-word roots/glossary, and unresolved tensions (issues + competing traditions)
-   as two layers (`summary` + `chunk`), keyed by `bibleome:pid:{pid}` with idempotent upsert.
-3. SELF-EXCLUSION GUARD: When recalling prior OIA insights for `pid`, ALWAYS exclude
-   `bibleome:pid:{pid}` (and any overlapping verse range in the same chapter) so blind v9
-   reruns NEVER peek at their own prior v8 card!
-4. RETRIEVED-ONLY PRECISION RECALL: Primary recall matches coordinates from the passage's
-   already-retrieved `anchors` / `allusions` / `xrefs`; optional pure-CPU Hybrid RAG
-   semantic recall fills remaining slots (max 3 concise prior insights total).
+Clean architectural boundary:
+- Generic `lamellar-pack-kal` (`kalcore`) stays 100% domain-agnostic (zero Bibleome code inside KAL).
+- All Bibleome-specific recall curation lives strictly inside this adapter (`oia_kal.py`):
+  1. WRITE GATE: Only verified OIA JSON that passed all 5 gates + quality filter enters KAL.
+  2. DISTILLED BONES: Stores ref, genre, title/principle, key theses, original-word glossary,
+     and multi-tradition tensions as `summary` + `chunk` layers keyed by `bibleome:pid:{pid}`.
+  3. STRICT SELF-EXCLUSION: ALWAYS excludes current `passage_id` and any overlapping `(b, c, v0..v1)`.
+  4. DEDICATED 3-SLOT RECALL (for true compounding synergy):
+     - Slot 1 (`prev_context`): Closest preceding verified OIA in the SAME book (context continuity).
+     - Slot 2 (`coord`): Highest-value intertextual match via `allusions`/`anchors`/`xrefs` with
+       shared Strong's root boost & OT anti-anachronism guard (no NT epistles hijacking OT exegesis).
+     - Slot 3 (`kal_rag:same_genre`): Pure-CPU Hybrid RAG semantic resonance prioritizing SAME literary
+       genre (`law`, `narrative`, `poetry_wisdom`, `prophecy`, `apocalyptic`, `gospel_acts`, `epistle`).
 """
 
 from __future__ import annotations
@@ -22,15 +23,11 @@ import re
 import sys
 from typing import Any
 
-# Locate sibling packs/kal cleanly regardless of cwd (optional dependency)
+# Locate sibling packs/kal cleanly regardless of cwd (optional: works standalone without kal)
 _PACKS_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-for _cand in (
-    os.path.join(_PACKS_DIR, "kal"),
-    os.path.join(_PACKS_DIR, "lamellar-pack-kal"),
-    os.environ.get("LAMELLAR_KAL_DIR", ""),
-):
-    if _cand and os.path.isdir(_cand) and _cand not in sys.path:
-        sys.path.insert(0, _cand)
+_KAL_PACK_DIR = os.path.join(_PACKS_DIR, "kal")
+if os.path.isdir(_KAL_PACK_DIR) and _KAL_PACK_DIR not in sys.path:
+    sys.path.append(_KAL_PACK_DIR)
 
 try:
     from kalcore import embedder as kembed  # type: ignore  # noqa: E402
@@ -43,6 +40,29 @@ DEFAULT_OIA_KAL_DB = os.environ.get(
     "BIBLEOME_OIA_KAL_DB",
     os.path.join(os.path.expanduser("~"), ".lamellar", "bibleome", "bibleome_oia.db"),
 )
+
+# Canonical 66-book literary genre buckets (kept strictly in Bibleome vertical adapter, never in generic KAL)
+BOOK_GENRE_MAP: dict[int, str] = {
+    1: "narrative", 2: "narrative", 3: "law", 4: "narrative", 5: "law",
+    6: "narrative", 7: "narrative", 8: "narrative", 9: "narrative", 10: "narrative",
+    11: "narrative", 12: "narrative", 13: "narrative", 14: "narrative",
+    15: "narrative", 16: "narrative", 17: "narrative",
+    18: "poetry_wisdom", 19: "poetry_wisdom", 20: "poetry_wisdom",
+    21: "poetry_wisdom", 22: "poetry_wisdom", 25: "poetry_wisdom",
+    23: "prophecy", 24: "prophecy", 26: "prophecy", 27: "apocalyptic",
+    28: "prophecy", 29: "prophecy", 30: "prophecy", 31: "prophecy",
+    32: "narrative", 33: "prophecy", 34: "prophecy", 35: "prophecy",
+    36: "prophecy", 37: "prophecy", 38: "prophecy", 39: "prophecy",
+    40: "gospel_acts", 41: "gospel_acts", 42: "gospel_acts", 43: "gospel_acts", 44: "gospel_acts",
+    66: "apocalyptic",
+}
+for _ep_b in range(45, 66):
+    BOOK_GENRE_MAP[_ep_b] = "epistle"
+
+
+def book_genre(book_no: int | None) -> str:
+    """Return canonical literary genre bucket for a 1..66 Bible book number."""
+    return BOOK_GENRE_MAP.get(int(book_no or 0), "general")
 
 
 def is_high_juice_oia(data: dict[str, Any]) -> tuple[bool, str]:
@@ -62,7 +82,6 @@ def is_high_juice_oia(data: dict[str, Any]) -> tuple[bool, str]:
         return False, "no theses"
     if len(glossary) < 2:
         return False, "thin original-language engagement (glossary < 2)"
-    # At least one substantive thesis or tension
     if not tensions and len(theses) < 2:
         return False, "insufficient exegetical depth"
     return True, "ok"
@@ -78,10 +97,12 @@ def distill_oia_card(
     data: dict[str, Any],
     model: str = "",
     prompt_ver: int = 8,
+    genre: str | None = None,
 ) -> tuple[str, str, list[str], dict[str, Any]]:
     """Convert verified OIA JSON into (title, summary_text, detail_chunks, metadata)."""
     meta_obj = data.get("meta") or {}
     title = f"{ref}｜{str(meta_obj.get('title') or '').strip()}"
+    resolved_genre = (genre or "").strip() or book_genre(b)
 
     theses_lines = [
         f"- {str(t.get('claim') or '').strip()[:140]}"
@@ -97,10 +118,14 @@ def distill_oia_card(
     for tn in (data.get("tensions") or [])[:3]:
         if not isinstance(tn, dict) or not tn.get("issue"):
             continue
-        trads = [str(p.get("tradition") or "") for p in (tn.get("positions") or []) if isinstance(p, dict) and p.get("tradition")]
+        trads = [
+            str(p.get("tradition") or "")
+            for p in (tn.get("positions") or [])
+            if isinstance(p, dict) and p.get("tradition")
+        ]
         tension_lines.append(f"- 張力：{str(tn['issue']).strip()[:120]}（{' vs '.join(trads[:3])}）")
 
-    sum_parts = [f"段落：{ref}（b={b}, c={c}, v={v_start}-{v_end}, pid={pid}）"]
+    sum_parts = [f"段落：{ref}（b={b}, c={c}, v={v_start}-{v_end}, pid={pid}, genre={resolved_genre}）"]
     if meta_obj.get("principle"):
         sum_parts.append(f"核心原則：{str(meta_obj['principle']).strip()[:160]}")
     if theses_lines:
@@ -111,7 +136,6 @@ def distill_oia_card(
         sum_parts.append("文本張力（多傳統）：\n" + "\n".join(tension_lines))
     summary_text = "\n".join(sum_parts)
 
-    # Detail chunk: key observations + allusion_notes (text bones only)
     det_parts: list[str] = []
     obs_lines = [
         f"- [{o.get('kind','')}] {str(o.get('point') or '').strip()[:140]}"
@@ -120,13 +144,13 @@ def distill_oia_card(
     ]
     if obs_lines:
         det_parts.append(f"[{ref}] 關鍵觀察：\n" + "\n".join(obs_lines))
-    al_lines = [
-        f"- {a.get('ref')}：{str(a.get('note') or '').strip()[:120]}"
+    allu_lines = [
+        f"- {a.get('ref','') or ''}：{str(a.get('note') or '').strip()[:130]}"
         for a in (data.get("allusion_notes") or [])[:4]
         if isinstance(a, dict) and a.get("note")
     ]
-    if al_lines:
-        det_parts.append(f"[{ref}] 舊約／互文迴響：\n" + "\n".join(al_lines))
+    if allu_lines:
+        det_parts.append(f"[{ref}] 舊約／互文迴響：\n" + "\n".join(allu_lines))
 
     meta = {
         "passage_id": int(pid),
@@ -135,6 +159,7 @@ def distill_oia_card(
         "c": int(c),
         "v_start": int(v_start),
         "v_end": int(v_end),
+        "genre": resolved_genre,
         "model": model,
         "prompt_ver": int(prompt_ver),
     }
@@ -149,23 +174,25 @@ def upsert_oia_to_kal(
     v_start: int,
     v_end: int,
     data: dict[str, Any],
-    db_path: str = DEFAULT_OIA_KAL_DB,
     model: str = "",
     prompt_ver: int = 8,
-    embedder: kembed.PureCPUEmbedder | None = None,
-    bypass_filter: bool = False,
+    db_path: str = DEFAULT_OIA_KAL_DB,
+    embedder: Any = None,
+    genre: str | None = None,
 ) -> dict[str, Any]:
-    """Idempotently upsert one verified OIA passage card into pure-CPU Hybrid RAG KAL."""
-    if not bypass_filter:
-        ok, reason = is_high_juice_oia(data)
-        if not ok:
-            return {"ok": False, "skipped": True, "reason": reason, "passage_id": int(pid)}
+    """Idempotently upsert one verified OIA passage card into generic KAL SQLite."""
+    if kstore is None:
+        return {"ok": False, "skipped": True, "reason": "kalcore not installed"}
+    ok, reason = is_high_juice_oia(data)
+    if not ok:
+        return {"ok": False, "skipped": True, "reason": reason}
 
-    os.makedirs(os.path.dirname(os.path.abspath(db_path)), exist_ok=True)
-    emb = embedder or kembed.make_embedder({"embedder": "auto"})
-    title, summary_text, det_parts, meta = distill_oia_card(
-        pid, ref, b, c, v_start, v_end, data, model=model, prompt_ver=prompt_ver
+    title, summary_text, detail_chunks, meta = distill_oia_card(
+        pid=pid, ref=ref, b=b, c=c, v_start=v_start, v_end=v_end,
+        data=data, model=model, prompt_ver=prompt_ver, genre=genre,
     )
+    os.makedirs(os.path.dirname(os.path.abspath(db_path)), exist_ok=True)
+    emb = embedder or (kembed.make_embedder({"embedder": "auto"}) if kembed is not None else None)
     conn = kstore.connect(db_path)
     try:
         res = kstore.upsert_doc(
@@ -173,39 +200,59 @@ def upsert_oia_to_kal(
             doc_key=f"bibleome:pid:{int(pid)}",
             title=title,
             summary_text=summary_text,
-            detail_chunks=det_parts,
+            detail_chunks=detail_chunks,
             meta=meta,
             embedder=emb,
         )
     finally:
         conn.close()
-    return {"ok": True, "passage_id": int(pid), "embedder": emb.backend, **res}
+    return {"ok": True, **res}
+
+
+_STRONG_EXTRACT_RE = re.compile(r"\b([GH]\d{1,5})\b")
+
+
+def _is_ot_anachronism(cur_b: int, cand_b: int, via: str = "") -> bool:
+    """Prevent NT epistles/apocalyptic cards from hijacking OT exegesis unless explicitly confirmed allusion."""
+    if 1 <= cur_b <= 39 and cand_b >= 40:
+        return not via.startswith("allusion:confirmed")
+    return False
 
 
 def recall_cross_passage_insights(
     bundle: dict[str, Any],
     db_path: str = DEFAULT_OIA_KAL_DB,
     max_items: int = 3,
-    embedder: kembed.PureCPUEmbedder | None = None,
+    embedder: Any = None,
     allow_semantic_fallback: bool = True,
 ) -> list[dict[str, Any]]:
-    """Recall prior verified OIA insights from OTHER passages ONLY (strict self-exclusion!).
+    """Dedicated 3-slot recall from OTHER verified OIA cards (strict self-exclusion).
 
-    Strategy:
-      1. Coordinate-exact match against the passage's already-retrieved anchors / allusions / xrefs.
-      2. Optional pure-CPU Hybrid RAG fallback (summary layer only, high min_cos=0.58) if < max_items.
-      3. HARD GUARD: ALWAYS exclude current `passage_id` AND any card overlapping current (b, c, v0..v1).
+    Slot 1 (`prev_context`): Closest preceding verified OIA in the SAME book (`b == cur_b`).
+    Slot 2 (`coord`): Highest-priority intertextual match (`allusions`/`anchors`/`xrefs`)
+                      boosted by shared Strong's overlap, guarded against OT<-NT anachronism.
+    Slot 3 (`kal_rag:same_genre`): Pure-CPU Hybrid RAG semantic resonance prioritizing
+                                   the SAME literary genre (via generic `kstore.search`).
+    Remaining slots (if any dedicated slot is empty) backfill gracefully from next-best candidates.
     """
-    if not db_path or not os.path.isfile(db_path):
+    if kstore is None or not os.path.isfile(db_path):
         return []
+
     g = bundle.get("group") or {}
-    cur_pid = int(bundle.get("passage_id") or g.get("passage_id") or 0)
+    cur_pid = int(g.get("passage_id") or g.get("pid") or bundle.get("passage_id") or 0)
     cur_b = int(g.get("b") or 0)
     cur_c = int(g.get("c") or 0)
     cur_v0 = int(g.get("v_start") or 0)
     cur_v1 = int(g.get("v_end") or 0)
+    cur_genre = book_genre(cur_b)
 
-    # Collect external coordinate targets from retrieved anchors / allusions / xrefs / outgoing cross_refs
+    cur_strongs: set[str] = set()
+    for vd in (bundle.get("verses_detail") or {}).values():
+        for w in (vd.get("words") or []):
+            st = str(w.get("strong") or "").strip().upper()
+            if st:
+                cur_strongs.add(st)
+
     target_coords: dict[tuple[int, int, int], str] = {}
     for a in (g.get("anchors") or []):
         if a.get("b") is not None:
@@ -236,16 +283,23 @@ def recall_cross_passage_insights(
                 return True
         return False
 
+    def _shared_root_count(txt: str) -> int:
+        if not cur_strongs or not txt:
+            return 0
+        return len(cur_strongs & set(_STRONG_EXTRACT_RE.findall(txt)))
+
     conn = kstore.connect(db_path)
     results: list[dict[str, Any]] = []
     seen_dk: set[str] = set()
     exclude_keys: set[str] = {f"bibleome:pid:{cur_pid}"} if cur_pid else set()
     try:
-        # 1. Exact coordinate match over active summary cards
         rows = conn.execute(
             "SELECT doc_key, ref, text, meta FROM chunk WHERE active=1 AND layer='summary'"
         ).fetchall()
-        coord_hits: list[tuple[int, dict[str, Any]]] = []
+
+        prev_candidates: list[tuple[tuple[int, int], dict[str, Any]]] = []
+        coord_hits: list[tuple[tuple[int, int, int], dict[str, Any]]] = []
+
         for dk, ref, text, meta_raw in rows:
             try:
                 meta = json.loads(meta_raw) if meta_raw else {}
@@ -256,26 +310,58 @@ def recall_cross_passage_insights(
                 continue
             mb, mc = int(meta.get("b") or 0), int(meta.get("c") or 0)
             mv0, mv1 = int(meta.get("v_start") or 0), int(meta.get("v_end") or 0)
+            mgenre = str(meta.get("genre") or book_genre(mb))
+            card_obj = {
+                "doc_key": dk,
+                "passage_id": meta.get("passage_id"),
+                "ref": meta.get("ref") or ref,
+                "b": mb,
+                "c": mc,
+                "v_start": mv0,
+                "v_end": mv1,
+                "genre": mgenre,
+                "text": (text or "")[:520],
+            }
+
+            # Slot 1 pool: preceding verified OIA in the SAME book
+            if cur_b and mb == cur_b and (mc < cur_c or (mc == cur_c and mv1 < cur_v0)):
+                prev_candidates.append(((mc, mv1), {**card_obj, "via": "prev_context"}))
+
+            # Slot 2 pool: coordinate match (guarded against OT<-NT anachronism)
             matched_via = None
             prio = 0
             for (tb, tc, tv), via in target_coords.items():
                 if tb == mb and tc == mc and mv0 <= tv <= mv1:
+                    if _is_ot_anachronism(cur_b, mb, via):
+                        continue
                     matched_via = via
                     prio = 3 if via.startswith("allusion:confirmed") else (2 if via in ("anchor", "allusion:strong") else 1)
                     break
             if matched_via:
-                coord_hits.append((prio, {
-                    "doc_key": dk, "passage_id": meta.get("passage_id"), "ref": meta.get("ref") or ref,
-                    "b": mb, "c": mc, "v_start": mv0, "v_end": mv1,
-                    "via": matched_via, "text": text[:520],
-                }))
-        coord_hits.sort(key=lambda x: -x[0])
-        for _, item in coord_hits[:max_items]:
+                sh = _shared_root_count(text or "")
+                same_g = 1 if mgenre == cur_genre else 0
+                coord_hits.append(((prio, sh, same_g), {**card_obj, "via": matched_via}))
+
+        # ── SLOT 1: Closest preceding OIA in SAME book (前文後理專槽) ──
+        if prev_candidates and len(results) < max_items:
+            prev_candidates.sort(key=lambda x: x[0], reverse=True)
+            best_prev = prev_candidates[0][1]
+            seen_dk.add(best_prev["doc_key"])
+            results.append(best_prev)
+
+        # ── SLOT 2: Best intertextual coordinate match (相近內容／互文專槽) ──
+        coord_hits.sort(key=lambda x: x[0], reverse=True)
+        for _, item in coord_hits:
+            if len(results) >= min(2, max_items):
+                break
+            if item["doc_key"] in seen_dk:
+                continue
             seen_dk.add(item["doc_key"])
             results.append(item)
 
-        # 2. Optional pure-CPU Hybrid RAG semantic fallback (high precision threshold min_cos=0.58)
-        if allow_semantic_fallback and len(results) < max_items and rows:
+        # ── SLOT 3: Same-genre semantic resonance via generic Hybrid RAG (相同體裁＋語義共振專槽) ──
+        rag_ranked: list[tuple[tuple[int, int, float], dict[str, Any]]] = []
+        if allow_semantic_fallback and len(results) < max_items and rows and kembed is not None:
             emb = embedder or kembed.make_embedder({"embedder": "auto"})
             if emb.available():
                 q_parts = [str(g.get("ref") or "")]
@@ -285,33 +371,57 @@ def recall_cross_passage_insights(
                 hits = kstore.search(
                     conn,
                     q_text,
-                    k=max_items + 2,
-                    min_rel=0.55,
-                    min_cos=0.58,
-                    rel_gap=0.12,
+                    k=max(8, max_items * 3),
+                    min_rel=0.52,
+                    min_cos=0.56,
+                    rel_gap=0.14,
                     embedder=emb,
                     exclude_keys=exclude_keys | seen_dk,
                     layers={"summary"},
                 )
                 for h in hits:
-                    if len(results) >= max_items:
-                        break
                     dk = h.get("doc_key") or ""
                     meta = h.get("meta") or {}
                     if dk in seen_dk or _is_self(meta, dk):
                         continue
-                    seen_dk.add(dk)
-                    results.append({
+                    mb = int(meta.get("b") or 0)
+                    if _is_ot_anachronism(cur_b, mb, "kal_rag"):
+                        continue
+                    mgenre = str(meta.get("genre") or book_genre(mb))
+                    same_g = 1 if mgenre == cur_genre else 0
+                    sh = _shared_root_count(h.get("text") or "")
+                    cos_v = float(h.get("cos") or 0.0)
+                    via_lbl = f"kal_rag:same_genre(cos={h.get('cos')})" if same_g else f"kal_rag(cos={h.get('cos')})"
+                    rag_ranked.append(((same_g, 1 if sh > 0 else 0, cos_v), {
                         "doc_key": dk,
                         "passage_id": meta.get("passage_id"),
                         "ref": meta.get("ref") or h.get("ref"),
-                        "b": int(meta.get("b") or 0),
+                        "b": mb,
                         "c": int(meta.get("c") or 0),
                         "v_start": int(meta.get("v_start") or 0),
                         "v_end": int(meta.get("v_end") or 0),
-                        "via": f"kal_rag(cos={h.get('cos')})",
+                        "genre": mgenre,
+                        "via": via_lbl,
                         "text": (h.get("text") or "")[:520],
-                    })
+                    }))
+                rag_ranked.sort(key=lambda x: x[0], reverse=True)
+                for _, item in rag_ranked:
+                    if len(results) >= max_items:
+                        break
+                    if item["doc_key"] in seen_dk:
+                        continue
+                    seen_dk.add(item["doc_key"])
+                    results.append(item)
+
+        # ── Graceful Backfill: if still < max_items (e.g., no prev_context or embedder offline), fill from remaining coord_hits ──
+        if len(results) < max_items:
+            for _, item in coord_hits:
+                if len(results) >= max_items:
+                    break
+                if item["doc_key"] in seen_dk:
+                    continue
+                seen_dk.add(item["doc_key"])
+                results.append(item)
     finally:
         conn.close()
     return results

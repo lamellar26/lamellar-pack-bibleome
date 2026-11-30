@@ -1,6 +1,6 @@
 {
   "name": "bibleome",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "requires_core": "0.2.9",
   "description": "Bibleome O/I/A inductive Bible study plate: Round 1 honest mining with SQLite-cached read-only Bibleome API tools (anti-peek), 5 deterministic before_delivery verification gates, and local Staging SQLite."
 }

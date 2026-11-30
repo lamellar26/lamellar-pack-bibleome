@@ -27,8 +27,12 @@ from bibleomecore.oia_kal import (  # noqa: E402
     recall_cross_passage_insights,
     upsert_oia_to_kal,
 )
-from kalcore import embedder as kembed  # noqa: E402
-from kalcore import store as kstore  # noqa: E402
+try:
+    from kalcore import embedder as kembed  # noqa: E402
+    from kalcore import store as kstore  # noqa: E402
+except ImportError:
+    kembed = None  # type: ignore
+    kstore = None  # type: ignore
 
 
 class TestProject149Phase2(unittest.TestCase):
@@ -95,6 +99,8 @@ class TestProject149Phase2(unittest.TestCase):
             self.assertIn("superscription", p_ps51)
 
     def test_opt11_store_upsert_idempotent_and_hybrid_rag(self):
+        if kstore is None:
+            self.skipTest('kalcore not installed')
         if kstore is None or kembed is None:
             self.skipTest("lamellar-pack-kal not installed")
         emb = kembed.make_embedder({"embedder": "ollama", "embed_url": os.environ.get("KAL_EMBED_URL", "http://127.0.0.1:11434"), "embed_model": "bge-m3"})
