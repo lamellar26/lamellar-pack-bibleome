@@ -1,0 +1,15 @@
+{
+  "endpoint": "http://127.0.0.1:11434/v1",
+  "model": "qwen3.8:27b",
+  "context": 96000,
+  "max_steps": 12,
+  "armor_max_bounce": 2,
+  "packs": ["kal", "duet", "bibleome"],
+  "bibleome": {
+    "api_base": "http://127.0.0.1:8080",
+    "lang": "en",
+    "max_bounces": 2,
+    "strict_all_questions": true,
+    "require_glossary_coverage": true
+  }
+}

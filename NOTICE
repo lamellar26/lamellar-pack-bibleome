@@ -1,0 +1,5 @@
+lamellar-pack-bibleome
+Copyright 2026 The lamellar Authors
+
+This plate connects the Lamellar offline agent framework (https://lamellar.org)
+to the Bibleome open-source computational Bible engine (https://bibleome.org).
