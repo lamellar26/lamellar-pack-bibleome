@@ -211,6 +211,29 @@ def upsert_oia_to_kal(
 
 _STRONG_EXTRACT_RE = re.compile(r"\b([GH]\d{1,5})\b")
 
+# High-frequency Hebrew/Greek grammatical stopwords & generic words excluded from shared-root ranking/highlights
+# so KAL only highlights genuine theological / lexical roots (e.g. H2617 chesed, H1285 berit, G26 agape).
+STOPWORD_STRONGS: frozenset[str] = frozenset({
+    # Hebrew particles, prepositions, pronouns, ultra-high-freq generic verbs/nouns
+    "H853", "H3605", "H3808", "H834", "H413", "H5921", "H4480", "H1961", "H3588",
+    "H1571", "H518", "H3651", "H559", "H6213", "H935", "H1980", "H3947", "H5414",
+    "H7200", "H8085", "H1696", "H3068", "H430", "H1121", "H376", "H776", "H3117",
+    "H3478", "H1004", "H5971", "H3027", "H4428", "H1697", "H1931", "H589", "H859",
+    "H2088", "H259", "H5973", "H3318", "H7725", "H5437", "H6965", "H3427", "H6440",
+    "H5869", "H8034", "H2009", "H6258", "H3820", "H1", "H3045", "H5375", "H7971",
+    "H4191", "H398", "H7121", "H5975", "H7760", "H6680", "H3205", "H5704", "H996",
+    "H8478", "H310", "H6435", "H389", "H7535", "H176", "H4100", "H4310",
+    # Greek articles, conjunctions, prepositions, pronouns, ultra-high-freq generic verbs/nouns
+    "G3588", "G2532", "G1161", "G1063", "G1722", "G1519", "G1537", "G575", "G4314",
+    "G1223", "G2596", "G3326", "G5228", "G4012", "G1909", "G5259", "G3844", "G4862",
+    "G3756", "G3361", "G3767", "G686", "G3568", "G2443", "G3754", "G1487", "G1437",
+    "G235", "G2228", "G5613", "G3739", "G846", "G1473", "G4771", "G2249", "G5210",
+    "G3778", "G1565", "G5100", "G5101", "G3956", "G1510", "G1096", "G2192", "G3303",
+    "G1211", "G2531", "G3752", "G3753", "G2089", "G2235", "G5119", "G5620", "G1360",
+    "G1893", "G2400", "G3004", "G2316", "G2962", "G444", "G4160", "G2064", "G191",
+    "G1492", "G1325", "G2983", "G3708", "G2424", "G5547",
+})
+
 
 def _is_ot_anachronism(cur_b: int, cand_b: int, via: str = "") -> bool:
     """Prevent NT epistles/apocalyptic cards from hijacking OT exegesis unless explicitly confirmed allusion."""
@@ -286,7 +309,10 @@ def recall_cross_passage_insights(
     def _shared_root_count(txt: str) -> int:
         if not cur_strongs or not txt:
             return 0
-        return len(cur_strongs & set(_STRONG_EXTRACT_RE.findall(txt)))
+        meaningful_cur = cur_strongs - STOPWORD_STRONGS
+        if not meaningful_cur:
+            return 0
+        return len(meaningful_cur & (set(_STRONG_EXTRACT_RE.findall(txt)) - STOPWORD_STRONGS))
 
     conn = kstore.connect(db_path)
     results: list[dict[str, Any]] = []
@@ -434,16 +460,16 @@ _FOREIGN_SCRIPT_STRIP_RE = re.compile(r"[\u0370-\u03ff\u1f00-\u1fff\u0590-\u05ff
 def format_kal_card_for_prompt(
     kh: dict[str, Any],
     cur_strongs: set[str] | None = None,
-    max_chars: int = 380,
+    max_chars: int = 340,
 ) -> str:
     """Format a recalled KAL summary cleanly for prompt injection.
 
-    Preserves & highlights any original word + Strong's root shared with the current passage
-    (`cur_strongs`), while converting non-shared foreign glossary items cleanly into target glosses
-    (eliminating empty `(:gloss)` / `()` artifacts) and appending verified peer coordinates.
+    1. Places verified peer coordinates `[可用座標 ...]` FIRST so they are NEVER truncated.
+    2. Highlights only meaningful theological/lexical shared Strong's roots (filtering STOPWORD_STRONGS).
+    3. Distills the card to high-signal bones (principle + 1 thesis + 1 tension) without broken mid-sentence cuts.
     """
     raw = str(kh.get("text") or "")
-    shared_set = {s.upper() for s in (cur_strongs or set()) if s}
+    shared_set = {s.upper() for s in (cur_strongs or set()) if s} - STOPWORD_STRONGS
     shared_hits: list[str] = []
     seen_st: set[str] = set()
 
@@ -463,9 +489,52 @@ def format_kal_card_for_prompt(
         if st_m:
             step2 = step2.replace(f"__KEEP_{st_m.group(1)}__", item)
     step2 = re.sub(r"\(\s*[:：]?\s*\)|（\s*[:：]?\s*）", "", step2)
-    step2 = re.sub(r"\s{2,}", " ", step2).strip()
-    prefix = f"★跨卷共同詞根：{'、'.join(shared_hits[:4])}｜" if shared_hits else ""
-    coord = ""
+
+    # Distill structured lines (principle + first thesis + first tension) so nothing truncates mid-bracket
+    distilled_parts: list[str] = []
+    title_line = ""
+    principle_line = ""
+    first_thesis = ""
+    first_tension = ""
+    in_theses = False
+    in_tensions = False
+    for raw_line in step2.splitlines():
+        ln = re.sub(r"\s{2,}", " ", raw_line).strip()
+        if not ln:
+            continue
+        if ln.startswith("# "):
+            title_line = ln[2:].strip()
+        elif ln.startswith("核心原則："):
+            principle_line = ln
+            in_theses = in_tensions = False
+        elif ln.startswith("主旨："):
+            in_theses, in_tensions = True, False
+        elif ln.startswith("文本張力"):
+            in_theses, in_tensions = False, True
+        elif ln.startswith(("段落：", "關鍵原文：")):
+            in_theses = in_tensions = False
+        elif in_theses and ln.startswith("- ") and not first_thesis:
+            first_thesis = "主旨：" + ln[2:].strip()[:120]
+        elif in_tensions and ln.startswith("- ") and not first_tension:
+            first_tension = ln[2:].strip()[:120]
+
+    if title_line:
+        distilled_parts.append(title_line)
+    if principle_line:
+        distilled_parts.append(principle_line[:150])
+    if first_thesis:
+        distilled_parts.append(first_thesis)
+    if first_tension:
+        distilled_parts.append(first_tension)
+
+    body = "｜".join(distilled_parts) if distilled_parts else re.sub(r"\s{2,}", " ", step2).strip()
+    if len(body) > max_chars:
+        body = body[: max_chars - 1].rstrip("｜（( ") + "…"
+
+    header_bits: list[str] = []
     if kh.get("b") and kh.get("c") and kh.get("v_start"):
-        coord = f" [可用座標 b={kh['b']}, c={kh['c']}, v={kh['v_start']}..{kh.get('v_end') or kh['v_start']}]"
-    return f"{prefix}{step2[:max_chars]}{coord}"
+        header_bits.append(f"[可用座標 b={kh['b']}, c={kh['c']}, v={kh['v_start']}..{kh.get('v_end') or kh['v_start']}]")
+    if shared_hits:
+        header_bits.append(f"★共同神學詞根：{'、'.join(shared_hits[:4])}")
+    prefix = (" ".join(header_bits) + "｜") if header_bits else ""
+    return f"{prefix}{body}"

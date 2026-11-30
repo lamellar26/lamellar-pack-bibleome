@@ -229,7 +229,7 @@ def before_delivery(answer: str, ctx: dict[str, Any]) -> str | None:
         # Reached bounce cap: stop bouncing so after_delivery can log the failed_gates draft
         return None
     st["bounces"] = bounces + 1
-    return format_bounce_feedback(report)
+    return format_bounce_feedback(report, bundle=bundle)
 
 
 def after_delivery(answer: str, ctx: dict[str, Any], checks: Any = None) -> None:

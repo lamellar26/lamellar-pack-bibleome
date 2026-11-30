@@ -760,11 +760,12 @@ def build_o_layer_prompt(
                             cur_strongs.add(st)
                 lines.append("")
                 lines.append(
-                    "## 7. 跨卷前文 OIA 參考洞見（來自其他已驗證段落之 KAL 記憶；其標示座標已納入白名單，"
-                    "可於 allusion_notes / tensions 作跨卷神學呼應，惟 glossary 仍只可收錄本段出現之原文字）"
+                    "## 7. 跨卷前文 OIA 參考洞見（來自其他已驗證段落之 KAL 記憶；每張卡最前之 `[可用座標]` 已納入白名單）：\n"
+                    "- 若有 `prev_context`（同卷上一段），請於 `observations` 或 `theses` 清楚交代本段如何承接或推進上段敘事／論證弧線；\n"
+                    "- 若有 `coord`／`★共同神學詞根` 呼應，請善用其 `[可用座標]` 於 `allusion_notes` 或 `tensions` 作精準跨卷神學連結（惟 `glossary` 仍只可收錄本段出現之原文字）。"
                 )
                 for kh in kal_hits:
-                    clean_txt = format_kal_card_for_prompt(kh, cur_strongs=cur_strongs, max_chars=380)
+                    clean_txt = format_kal_card_for_prompt(kh, cur_strongs=cur_strongs, max_chars=340)
                     lines.append(f"- [{kh.get('ref','')} via {kh.get('via','')}] {clean_txt}")
         except Exception:
             pass

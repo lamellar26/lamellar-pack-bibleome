@@ -336,6 +336,7 @@ def check_oia_json(
     lang: str | None = None,
     strict_all_questions: bool = True,
     require_glossary_coverage: bool = True,
+    min_tension_reading_chars: int | None = None,
 ) -> dict[str, Any]:
     """Run all 5 deterministic O/I/A gates (language-profile driven) and return a structured report."""
     prof = get_profile(lang or bundle.get("lang") or "zh-HK")
@@ -682,8 +683,22 @@ def check_oia_json(
                             f"tensions[{i}].positions[{j}] 舊約經文（b={b_cur}）不可使用「保羅新觀（new_perspective）」標籤，請改用貼合舊約之傳統 ID"
                         )
                     trads.append(tr)
-                rd = p.get("reading") or ""
+                rd = (p.get("reading") or "").strip()
                 rd_low = rd.lower()
+                # Substantive tension reading depth guard (blocks 10-char stub / strawman dismissals)
+                is_cjk_lang = prof.code.startswith(("zh", "ja", "ko"))
+                min_rd = min_tension_reading_chars if min_tension_reading_chars is not None else (18 if is_cjk_lang else 30)
+                rd_compact_len = len(re.sub(r"\s+", "", rd)) if is_cjk_lang else len(rd)
+                if min_rd > 0 and rd_compact_len < min_rd:
+                    gates["gate4_tensions_balance"].append(
+                        f"tensions[{i}].positions[{j}].reading 過短（僅 {rd_compact_len} 字，須至少 {min_rd} 字具體闡述該傳統之文本依據與釋經理據，切勿單句敷衍）"
+                    )
+                for sp in ("僅是單純", "只是單純", "單純的軍事", "單純的情緒", "merely a simple", "just a simple"):
+                    if (sp in rd or sp in rd_low) and rd_compact_len < (35 if is_cjk_lang else 65):
+                        gates["gate4_tensions_balance"].append(
+                            f"tensions[{i}].positions[{j}].reading 含簡化稻草人句式「{sp}」，請具體陳述該學術／解經傳統之實質理據"
+                        )
+                        break
                 for vp in prof.verdict_patterns:
                     if vp in rd or vp in rd_low:
                         gates["gate4_tensions_balance"].append(
@@ -900,11 +915,54 @@ def autofill_missing_glossary(
     return added
 
 
-def format_bounce_feedback(report: dict[str, Any], max_items: int = 12) -> str:
+def build_repair_whitelist_hint(bundle: dict[str, Any], max_items: int = 45) -> str:
+    """Build a compact whitelist of allowed in-passage Strong's + original words for repair prompts.
+
+    Directly prevents 422 repair loops where the LLM guesses Hebrew/Greek words or Strong's codes from memory.
+    """
+    if not isinstance(bundle, dict):
+        return ""
+    seen: set[str] = set()
+    entries: list[str] = []
+    for vd in (bundle.get("verses_detail") or {}).values():
+        for w in vd.get("words") or []:
+            st = (w.get("strong") or w.get("s") or "").strip().upper()
+            if not st or st in seen:
+                continue
+            lemma = unicodedata.normalize("NFC", (w.get("lemma") or w.get("l") or "").strip())
+            surface = unicodedata.normalize("NFC", (w.get("surface") or w.get("w") or "").strip())
+            orig = lemma if is_strict_orig_word(lemma) else (surface if is_strict_orig_word(surface) else "")
+            if not orig:
+                continue
+            seen.add(st)
+            entries.append(f"{orig}({st})")
+            if len(entries) >= max_items:
+                break
+        if len(entries) >= max_items:
+            break
+    if not entries:
+        return ""
+    return (
+        "【本段唯一合法原文詞與 Strong's 白名單（節錄）】："
+        + "、".join(entries)
+        + "\n凡唔喺本段原文詞表嘅希伯來／希臘字、音譯或 Strong's 號，請直接從 prose 及 glossary 刪除，切勿憑記憶補寫。"
+    )
+
+
+def format_bounce_feedback(
+    report: dict[str, Any],
+    max_items: int = 12,
+    bundle: dict[str, Any] | None = None,
+) -> str:
     """Format gate violations into concise, actionable bounce instructions for before_delivery."""
     errs = report.get("errors") or []
     head = f"[bibleome] O/I/A 五重確定性驗收未通過（共 {len(errs)} 項違規），請逐項修正後重新輸出單一合法 JSON（前後不加文字）："
     body = "\n".join(f"- {e}" for e in errs[:max_items])
     if len(errs) > max_items:
         body += f"\n- ...（另有 {len(errs) - max_items} 項，請一併檢查）"
-    return f"{head}\n{body}"
+    extra = ""
+    if bundle is not None and any("gate3_orig_tokens_glossary" in e or "Strong" in e or "原文" in e for e in errs):
+        hint = build_repair_whitelist_hint(bundle)
+        if hint:
+            extra = "\n\n" + hint
+    return f"{head}\n{body}{extra}"

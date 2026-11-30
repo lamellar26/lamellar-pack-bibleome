@@ -80,15 +80,15 @@ def _valid_zh_payload(b: int = 10, c: int = 7, v0: int = 4, v1: int = 6) -> dict
             {
                 "issue": "反問句是否全面否定建殿本身？",
                 "positions": [
-                    {"reading": "強調時機與建殿者未定而非永久拒絕。", "support": sup, "tradition": "covenant"},
-                    {"reading": "強調神不受固定建築物限制的超越性。", "support": sup, "tradition": "reformed"},
+                    {"reading": "強調神回應的重心在於時機與建殿者未定，而非永久否定大衛建殿敬拜的心志。", "support": sup, "tradition": "covenant"},
+                    {"reading": "強調耶和華游牧會幕傳統不受固定建築物限制的超越性與主權自由。", "support": sup, "tradition": "reformed"},
                 ],
             },
             {
                 "issue": "家室應許的指向範圍為何？",
                 "positions": [
-                    {"reading": "直接指向所羅門與大衛歷史王朝。", "support": [{"b": b, "c": c, "v": v1}], "tradition": "jewish"},
-                    {"reading": "最終指向彌賽亞永恆國度。", "support": [{"b": b, "c": c, "v": v1}], "tradition": "evangelical"},
+                    {"reading": "按上下文歷史語境直接指向所羅門與大衛歷史王朝在耶路撒冷延續的應許。", "support": [{"b": b, "c": c, "v": v1}], "tradition": "jewish"},
+                    {"reading": "在整本聖經救贖史脈絡下最終指向彌賽亞永恆國度與永遠堅立的寶座。", "support": [{"b": b, "c": c, "v": v1}], "tradition": "evangelical"},
                 ],
             },
         ],

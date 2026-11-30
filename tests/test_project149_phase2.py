@@ -204,8 +204,8 @@ class TestProject149Phase2(unittest.TestCase):
             "theses": [{"claim": "主旨", "support": [{"b": 40, "c": 25, "v": 5}]}] * 2,
             "answers": [],
             "tensions": [{"issue": "爭議", "positions": [
-                {"tradition": "reformed", "reading": "立場甲", "support": [{"b": 40, "c": 25, "v": 5}]},
-                {"tradition": "arminian", "reading": "立場乙", "support": [{"b": 40, "c": 25, "v": 5}]},
+                {"tradition": "reformed", "reading": "改革宗傳統認為新郎遲延考驗信徒內在油燈預備與恆忍等候的真實信心。", "support": [{"b": 40, "c": 25, "v": 5}]},
+                {"tradition": "arminian", "reading": "亞米念傳統強調童女是否持續警醒預備取決於人對末世呼召的主動回應。", "support": [{"b": 40, "c": 25, "v": 5}]},
             ]}] * 2,
             "applications": [{"for_whom": "信徒", "principle": "反思", "question": "你預備好了嗎？", "support": [{"b": 40, "c": 25, "v": 5}]}] * 2,
             "allusion_notes": [],
