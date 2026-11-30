@@ -197,6 +197,13 @@ def collect_allowed_refs(bundle: dict[str, Any]) -> set[tuple[int, int, int]]:
                 if isinstance(x, dict) and x.get("b") is not None:
                     refs.add((int(x["b"]), int(x["c"]), int(x["v"])))
 
+    for kh in (bundle.get("kal_hits") or []):
+        if isinstance(kh, dict) and kh.get("b") and kh.get("c") and kh.get("v_start"):
+            kb, kc = int(kh["b"]), int(kh["c"])
+            kv0 = int(kh["v_start"])
+            kv1 = int(kh.get("v_end") or kv0)
+            for kv in range(kv0, min(kv1, kv0 + 30) + 1):
+                refs.add((kb, kc, kv))
     return refs
 
 

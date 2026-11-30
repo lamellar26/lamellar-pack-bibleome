@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from typing import Any
 
@@ -265,7 +266,8 @@ def recall_cross_passage_insights(
             if matched_via:
                 coord_hits.append((prio, {
                     "doc_key": dk, "passage_id": meta.get("passage_id"), "ref": meta.get("ref") or ref,
-                    "via": matched_via, "text": text[:420],
+                    "b": mb, "c": mc, "v_start": mv0, "v_end": mv1,
+                    "via": matched_via, "text": text[:520],
                 }))
         coord_hits.sort(key=lambda x: -x[0])
         for _, item in coord_hits[:max_items]:
@@ -303,9 +305,57 @@ def recall_cross_passage_insights(
                         "doc_key": dk,
                         "passage_id": meta.get("passage_id"),
                         "ref": meta.get("ref") or h.get("ref"),
+                        "b": int(meta.get("b") or 0),
+                        "c": int(meta.get("c") or 0),
+                        "v_start": int(meta.get("v_start") or 0),
+                        "v_end": int(meta.get("v_end") or 0),
                         "via": f"kal_rag(cos={h.get('cos')})",
-                        "text": (h.get("text") or "")[:420],
+                        "text": (h.get("text") or "")[:520],
                     })
     finally:
         conn.close()
     return results
+
+
+_GLOSS_ITEM_RE = re.compile(r"([\u0370-\u03ff\u1f00-\u1fff\u0590-\u05ff]+)\(([GH]\d{1,5}):([^\)]+)\)")
+_FOREIGN_SCRIPT_STRIP_RE = re.compile(r"[\u0370-\u03ff\u1f00-\u1fff\u0590-\u05ff]+|\b[GH]\d{1,5}\b")
+
+
+def format_kal_card_for_prompt(
+    kh: dict[str, Any],
+    cur_strongs: set[str] | None = None,
+    max_chars: int = 380,
+) -> str:
+    """Format a recalled KAL summary cleanly for prompt injection.
+
+    Preserves & highlights any original word + Strong's root shared with the current passage
+    (`cur_strongs`), while converting non-shared foreign glossary items cleanly into target glosses
+    (eliminating empty `(:gloss)` / `()` artifacts) and appending verified peer coordinates.
+    """
+    raw = str(kh.get("text") or "")
+    shared_set = {s.upper() for s in (cur_strongs or set()) if s}
+    shared_hits: list[str] = []
+    seen_st: set[str] = set()
+
+    def _repl_gloss(m: re.Match[str]) -> str:
+        orig, st, gloss = m.group(1), m.group(2).upper(), m.group(3).strip()
+        if st in shared_set:
+            if st not in seen_st:
+                seen_st.add(st)
+                shared_hits.append(f"{orig}({st}:{gloss})")
+            return f"__KEEP_{st}__"
+        return gloss
+
+    step1 = _GLOSS_ITEM_RE.sub(_repl_gloss, raw)
+    step2 = _FOREIGN_SCRIPT_STRIP_RE.sub("", step1)
+    for item in shared_hits:
+        st_m = re.search(r"\(([GH]\d{1,5}):", item)
+        if st_m:
+            step2 = step2.replace(f"__KEEP_{st_m.group(1)}__", item)
+    step2 = re.sub(r"\(\s*[:：]?\s*\)|（\s*[:：]?\s*）", "", step2)
+    step2 = re.sub(r"\s{2,}", " ", step2).strip()
+    prefix = f"★跨卷共同詞根：{'、'.join(shared_hits[:4])}｜" if shared_hits else ""
+    coord = ""
+    if kh.get("b") and kh.get("c") and kh.get("v_start"):
+        coord = f" [可用座標 b={kh['b']}, c={kh['c']}, v={kh['v_start']}..{kh.get('v_end') or kh['v_start']}]"
+    return f"{prefix}{step2[:max_chars]}{coord}"

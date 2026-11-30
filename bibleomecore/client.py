@@ -736,22 +736,36 @@ def build_o_layer_prompt(
         for i, q in enumerate(qs, 1):
             lines.append(f"{i}. [{q.get('cls','')}] {q['q']}")
 
-    # OPT7 + OPT11: Cross-passage prior OIA KAL insights (STRICT self-exclusion + foreign-orig stripped)
+    # OPT7 + OPT11: Cross-passage prior OIA KAL insights (STRICT self-exclusion + shared-root preserve + verified coords)
     if include_oia_kal:
         try:
-            from .oia_kal import DEFAULT_OIA_KAL_DB, recall_cross_passage_insights
+            from .oia_kal import (
+                DEFAULT_OIA_KAL_DB,
+                format_kal_card_for_prompt,
+                recall_cross_passage_insights,
+            )
 
             kal_hits = recall_cross_passage_insights(
                 bundle,
                 db_path=oia_kal_db or DEFAULT_OIA_KAL_DB,
                 max_items=3,
             )
+            bundle["kal_hits"] = kal_hits
             if kal_hits:
+                cur_strongs: set[str] = set()
+                for vd in (bundle.get("verses_detail") or {}).values():
+                    for w in (vd.get("words") or []):
+                        st = str(w.get("strong") or "").strip().upper()
+                        if st:
+                            cur_strongs.add(st)
                 lines.append("")
-                lines.append("## 7. 跨卷前文 OIA 參考洞見（來自其他已驗證段落之 KAL 記憶，僅供把握跨卷呼應，禁止直接當本段證據或引用未列經文）")
+                lines.append(
+                    "## 7. 跨卷前文 OIA 參考洞見（來自其他已驗證段落之 KAL 記憶；其標示座標已納入白名單，"
+                    "可於 allusion_notes / tensions 作跨卷神學呼應，惟 glossary 仍只可收錄本段出現之原文字）"
+                )
                 for kh in kal_hits:
-                    clean_txt = _FOREIGN_ORIG_RE.sub("", kh.get("text") or "").replace("()", "").strip()
-                    lines.append(f"- [{kh.get('ref','')} via {kh.get('via','')}] {clean_txt[:340]}")
+                    clean_txt = format_kal_card_for_prompt(kh, cur_strongs=cur_strongs, max_chars=380)
+                    lines.append(f"- [{kh.get('ref','')} via {kh.get('via','')}] {clean_txt}")
         except Exception:
             pass
 
