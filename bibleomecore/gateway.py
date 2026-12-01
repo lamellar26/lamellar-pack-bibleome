@@ -1,20 +1,28 @@
-"""Three-Layer Gateway Localization Engine (Layer 1 Original + Layer 2 English OIA -> Layer 3 Target OIA).
+"""Language-Agnostic Three-Layer Gateway Localization Engine + Dual-Machine Parallel Ensemble.
 
 Architecture:
 - Layer 1 (Source of Truth): Original Hebrew WLC / Greek OpenGNT + morphology + Strong's + b/c/v coordinates.
 - Layer 2 (Gateway Exegesis): Deep verified English OIA anchored to Layer 1 coordinates & Strong's.
-- Layer 3 (Localized OIA): Schema-aware, scripture-aligned target language OIA (e.g. zh-HK aligned to CUT),
-  deterministically locking every b/c/v citation, Strong's ID, original Hebrew/Greek token, and enum ID
-  from Layers 1+2 before running the full 5-gate verification suite.
+- Layer 3 (Any Target Language OIA): Schema-aware, scripture-aligned localization driven strictly by
+  thin declarative locale packs (`locales/<lang>.json`) + parallel Host/Peer Ensemble verification:
+    1. Host (e.g. Gemma 4) & Peer (e.g. Qwen 27B) localize in parallel over LAN.
+    2. Deterministic 5-gate verification + locale script purity filter runs FIRST.
+       - Single passing candidate wins immediately with zero judge calls.
+    3. When both pass all gates, an anonymized pairwise bilingual judge (A vs B, never rewriting)
+       selects the superior candidate verbatim on Exegetical Fidelity, Scripture-Register Alignment,
+       and Native Scholarly Fluency.
 """
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import copy
 import json
 import os
+import random
 import re
 import time
+import urllib.error
 import urllib.request
 from typing import Any, Callable
 
@@ -40,11 +48,115 @@ PAREN_TRANSLIT_RE = re.compile(
 )
 ALLOWED_PROSE_LATIN = {
     "OIA", "WLC", "LXX", "MT", "OT", "NT",
-    "KJV", "WEB", "YLT", "ASV", "CUT", "CUNP", "NIV", "ESV", "NASB", "NRSV", "NET", "BBE",
+    "KJV", "WEB", "YLT", "ASV", "CUT", "CUNP", "NIV", "ESV", "NASB", "NRSV", "NET", "BBE", "RV1909", "SVD",
 }
 _STRUCTURAL_SKIP_KEYS = {
     "strong", "tradition", "kind", "basis", "principle_type", "trans", "rendering", "orig", "question",
 }
+_EN_FUNCTION_WORDS = {
+    "the", "and", "that", "with", "from", "this", "which", "their", "between",
+    "through", "within", "divine", "covenant", "passage", "narrative", "verse",
+    "human", "judgment", "rather", "instead", "suggests", "indicates",
+}
+_DEFAULT_LOCALES_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "locales")
+
+
+def load_locale_pack(lang: str, locales_dir: str | None = None) -> dict[str, Any]:
+    """Load declarative locale pack JSON (`locales/<lang>.json`), or synthesize a clean default for any language."""
+    code = (lang or "zh-HK").strip()
+    ldir = locales_dir or _DEFAULT_LOCALES_DIR
+    candidates = [code, code.replace("_", "-"), code.split("-")[0].split("_")[0]]
+    for c in candidates:
+        fp = os.path.join(ldir, f"{c}.json")
+        if os.path.isfile(fp):
+            with open(fp, encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, dict):
+                data.setdefault("code", code)
+                return data
+    # Universal fallback for any new language code without a JSON file yet
+    low = code.lower()
+    is_non_latin = low.split("-")[0] in {"zh", "ja", "ko", "ar", "he", "hi", "th", "ru", "uk", "el", "bn", "ta", "my", "km", "fa", "ur"}
+    qmark = "？" if low.startswith(("zh", "ja")) else ("؟" if low.startswith(("ar", "fa", "ur")) else "?")
+    return {
+        "code": code,
+        "native_name": code,
+        "direction": "rtl" if low.startswith(("ar", "he", "fa", "ur")) else "ltr",
+        "script_family": "non_latin" if is_non_latin else "latin",
+        "forbid_latin_prose": is_non_latin,
+        "question_mark": qmark,
+        "glossary_sep": " / ",
+        "glossary_max_parts": 2,
+        "min_tension_chars": 30,
+        "max_title_hint": "concise scholarly title",
+        "default_bible_name": f"Target {code} Bible",
+        "style_guidelines": [
+            f"Write natural, scholarly {code} biblical exegesis aligned with the attached target Bible verses.",
+            "Preserve Hebrew/Greek original script glyphs where cited; avoid English syntax calques.",
+        ],
+        "terminology_hints": {},
+        "regex_replacements": [],
+        "style_examples": [],
+    }
+
+
+def make_llm_caller(
+    *,
+    api_url: str,
+    model: str,
+    timeout: int = 360,
+    retries: int = 3,
+    think: bool = False,
+    json_mode: bool = True,
+) -> Callable[[list[dict[str, str]]], str]:
+    """Create a resilient caller for Ollama native /api/chat or OpenAI-compatible /v1/chat/completions."""
+    is_openai = api_url.rstrip("/").endswith("/chat/completions")
+
+    def _call(messages: list[dict[str, str]]) -> str:
+        if is_openai:
+            payload: dict[str, Any] = {
+                "model": model,
+                "messages": messages,
+                "temperature": 0.2,
+                "max_tokens": 4096,
+                "stream": False,
+            }
+            if json_mode:
+                payload["response_format"] = {"type": "json_object"}
+        else:
+            payload = {
+                "model": model,
+                "messages": messages,
+                "think": think,
+                "stream": False,
+                "options": {"temperature": 0.2, "num_predict": 4096},
+            }
+            if json_mode:
+                payload["format"] = "json"
+
+        raw_body = json.dumps(payload).encode("utf-8")
+        last_err: Exception | None = None
+        for attempt in range(retries):
+            req = urllib.request.Request(
+                api_url,
+                data=raw_body,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=timeout) as resp:
+                    res = json.loads(resp.read().decode("utf-8"))
+                msg = ((res.get("choices") or [{}])[0].get("message") or {}) if is_openai else (res.get("message") or {})
+                return str(msg.get("content") or "").strip()
+            except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError) as e:
+                last_err = e
+                if isinstance(e, urllib.error.HTTPError) and e.code not in (429, 500, 502, 503, 504):
+                    raise
+                if attempt + 1 < retries:
+                    time.sleep([5, 15, 30][min(attempt, 2)])
+        raise last_err if last_err is not None else RuntimeError("LLM call failed")
+
+    return _call
 
 
 def default_llm_call(
@@ -53,41 +165,11 @@ def default_llm_call(
     api_url: str | None = None,
     model: str | None = None,
     timeout: int = 360,
+    retries: int = 3,
 ) -> str:
-    """Call an Ollama native /api/chat endpoint (think=False, format='json') or OpenAI-compatible /v1/chat/completions."""
     url = api_url or os.environ.get("BIBLEOME_GATEWAY_URL", "http://127.0.0.1:11434/api/chat")
-    mdl = model or os.environ.get("BIBLEOME_GATEWAY_MODEL", "gemma3:27b")
-    is_openai = url.rstrip("/").endswith("/chat/completions")
-    if is_openai:
-        payload: dict[str, Any] = {
-            "model": mdl,
-            "messages": messages,
-            "temperature": 0.2,
-            "max_tokens": 8192,
-            "stream": False,
-        }
-    else:
-        payload = {
-            "model": mdl,
-            "messages": messages,
-            "think": False,
-            "format": "json",
-            "stream": False,
-            "options": {"temperature": 0.2, "num_predict": 8192},
-        }
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        res = json.loads(resp.read().decode("utf-8"))
-    if is_openai:
-        msg = (res.get("choices") or [{}])[0].get("message") or {}
-    else:
-        msg = res.get("message") or {}
-    return str(msg.get("content") or "").strip()
+    mdl = model or os.environ.get("BIBLEOME_GATEWAY_MODEL", "gemma26-duet:latest")
+    return make_llm_caller(api_url=url, model=mdl, timeout=timeout, retries=retries)(messages)
 
 
 def strip_api_labels(oia: dict[str, Any]) -> dict[str, Any]:
@@ -108,7 +190,7 @@ def strip_api_labels(oia: dict[str, Any]) -> dict[str, Any]:
 
 
 def strip_paren_latin_translits(obj: Any, *, key: str = "") -> Any:
-    """Deterministically strip parenthetical Latin transliterations like '(wayyetsê)' or '（waw）' from Chinese prose."""
+    """Deterministically strip parenthetical Latin transliterations like '(wayyetsê)' or '（waw）' in non-Latin prose."""
     if key in _STRUCTURAL_SKIP_KEYS:
         return obj
     if isinstance(obj, dict):
@@ -129,8 +211,32 @@ def strip_paren_latin_translits(obj: Any, *, key: str = "") -> Any:
     return obj
 
 
+def apply_locale_cleanups(obj: Any, locale: dict[str, Any], *, key: str = "") -> Any:
+    """Apply declarative locale regex replacements + optional parenthetical transliteration stripping."""
+    if locale.get("forbid_latin_prose"):
+        obj = strip_paren_latin_translits(obj, key=key)
+    compiled = [(re.compile(pat, re.I), rep) for pat, rep in (locale.get("regex_replacements") or [])]
+
+    def _walk(node: Any, cur_key: str = "") -> Any:
+        if cur_key in _STRUCTURAL_SKIP_KEYS:
+            return node
+        if isinstance(node, dict):
+            return {k: _walk(v, k) for k, v in node.items()}
+        if isinstance(node, list):
+            return [_walk(v, cur_key) for v in node]
+        if isinstance(node, str):
+            s = node
+            for pat, rep in compiled:
+                s = pat.sub(rep, s)
+            s = re.sub(r"[ \t]{2,}", " ", s)
+            return s.strip()
+        return node
+
+    return _walk(obj, key)
+
+
 def find_stray_latin_tokens(obj: Any, *, path: str = "", key: str = "") -> list[str]:
-    """Find leftover English words or Hebrew/Greek Latin transliterations (including diacritics) in zh-HK prose."""
+    """Find leftover English words or Latin transliterations (including diacritics) in non-Latin target prose."""
     if key in _STRUCTURAL_SKIP_KEYS:
         return []
     hits: list[str] = []
@@ -145,14 +251,30 @@ def find_stray_latin_tokens(obj: Any, *, path: str = "", key: str = "") -> list[
             clean = tok.strip("'’ʼ`-")
             if len(clean) < 2:
                 continue
-            if re.fullmatch(r"[HG]\d+[a-z]?", clean, re.I):
-                continue
-            if re.fullmatch(r"v\d+", clean, re.I):
+            if re.fullmatch(r"[HG]\d+[a-z]?", clean, re.I) or re.fullmatch(r"v\d+", clean, re.I):
                 continue
             if clean.upper() in ALLOWED_PROSE_LATIN:
                 continue
-            hits.append(f"{path}: 含英文/音譯 `{clean}`（請刪去音譯或改為純繁體中文／希伯來希臘原文字形）")
+            hits.append(f"{path}: untranslated Latin/English token `{clean}` (translate into target script or use original Hebrew/Greek glyph)")
     return hits
+
+
+def check_locale_purity(obj: dict[str, Any], locale: dict[str, Any]) -> list[str]:
+    """Language-agnostic purity check: strict Latin scan for non-Latin scripts; English-leakage check for Latin scripts."""
+    if locale.get("forbid_latin_prose"):
+        return find_stray_latin_tokens(obj)
+    # For Latin-script non-English locales (es, pt, fr, id, sw, vi...), detect lazy untranslated English blocks
+    code = str(locale.get("code") or "").lower()
+    if code.startswith("en"):
+        return []
+    leaks: list[str] = []
+    for path, prose in _iter_prose_strings(obj):
+        words = [w.lower() for w in re.findall(r"[A-Za-z]{3,}", prose)]
+        if len(words) >= 10:
+            en_hits = sum(1 for w in words if w in _EN_FUNCTION_WORDS)
+            if en_hits / len(words) >= 0.35:
+                leaks.append(f"{path}: appears untranslated from English ({en_hits}/{len(words)} English function words)")
+    return leaks
 
 
 def prune_excess_uncited_glossary(data: dict[str, Any]) -> int:
@@ -171,8 +293,7 @@ def prune_excess_uncited_glossary(data: dict[str, Any]) -> int:
             continue
         orig_w = (entry.get("orig") or "").strip()
         subs = ORIG_TOKEN_RE.findall(orig_w)
-        is_cited = any(_token_in_glossary(sub, prose_orig_norms) for sub in subs)
-        if is_cited:
+        if any(_token_in_glossary(sub, prose_orig_norms) for sub in subs):
             cited.append(entry)
         else:
             uncited.append(entry)
@@ -188,15 +309,20 @@ def prune_excess_uncited_glossary(data: dict[str, Any]) -> int:
 
 
 def lock_structure_from_en(
-    zh_obj: dict[str, Any],
+    loc_obj: dict[str, Any],
     en_oia: dict[str, Any],
-    zh_bundle: dict[str, Any],
+    target_bundle: dict[str, Any],
+    locale: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Deterministically enforce structural, coordinate, enum, and Strong's fidelity from verified English OIA."""
-    out = strip_api_labels(zh_obj)
-    g = zh_bundle.get("group") or {}
+    loc = locale or load_locale_pack("zh-HK")
+    out = strip_api_labels(loc_obj)
+    g = target_bundle.get("group") or {}
+    qmark = str(loc.get("question_mark") or "?")
+    g_sep = str(loc.get("glossary_sep") or " / ")
+    g_max = int(loc.get("glossary_max_parts") or 2)
 
-    # 1. meta enums & clean title (strip appended chapter:verse suffixes like '：創世記 3:16-21')
+    # 1. meta enums & clean title (strip appended chapter:verse suffixes in any script)
     if isinstance(out.get("meta"), dict) and isinstance(en_oia.get("meta"), dict):
         if en_oia["meta"].get("principle_type") in ("direct", "abstracted"):
             out["meta"]["principle_type"] = en_oia["meta"]["principle_type"]
@@ -204,7 +330,7 @@ def lock_structure_from_en(
             out["meta"]["sensitive"] = en_oia["meta"]["sensitive"]
         t_str = str(out["meta"].get("title") or "").strip()
         t_clean = re.sub(
-            r"[：:（(]\s*[\u4e00-\u9fffA-Za-z]+\s*\d+[:：]\d+(?:\s*[-–—~]\s*\d+)?\s*[）)]?$",
+            r"[：:（(]\s*[^\d\s：:（）()]+\s*\d+[:：]\d+(?:\s*[-–—~]\s*\d+)?\s*[）)]?$",
             "",
             t_str,
         ).strip()
@@ -213,9 +339,9 @@ def lock_structure_from_en(
 
     # 2. segments geometry & basis enum
     en_segs = en_oia.get("segments") or []
-    zh_segs = out.get("segments") or []
-    if isinstance(zh_segs, list) and len(zh_segs) == len(en_segs):
-        for zs, es in zip(zh_segs, en_segs):
+    loc_segs = out.get("segments") or []
+    if isinstance(loc_segs, list) and len(loc_segs) == len(en_segs):
+        for zs, es in zip(loc_segs, en_segs):
             if isinstance(zs, dict) and isinstance(es, dict):
                 for k in ("level", "v_start", "v_end", "basis"):
                     if k in es:
@@ -224,9 +350,9 @@ def lock_structure_from_en(
 
     # 3. observations kind & support
     en_obs = en_oia.get("observations") or []
-    zh_obs = out.get("observations") or []
-    if isinstance(zh_obs, list) and len(zh_obs) == len(en_obs):
-        for zo, eo in zip(zh_obs, en_obs):
+    loc_obs = out.get("observations") or []
+    if isinstance(loc_obs, list) and len(loc_obs) == len(en_obs):
+        for zo, eo in zip(loc_obs, en_obs):
             if isinstance(zo, dict) and isinstance(eo, dict):
                 if "kind" in eo:
                     zo["kind"] = eo["kind"]
@@ -235,30 +361,30 @@ def lock_structure_from_en(
 
     # 4. theses support
     en_th = en_oia.get("theses") or []
-    zh_th = out.get("theses") or []
-    if isinstance(zh_th, list) and len(zh_th) == len(en_th):
-        for zt, et in zip(zh_th, en_th):
+    loc_th = out.get("theses") or []
+    if isinstance(loc_th, list) and len(loc_th) == len(en_th):
+        for zt, et in zip(loc_th, en_th):
             if isinstance(zt, dict) and isinstance(et, dict) and "support" in et:
                 zt["support"] = copy.deepcopy(et["support"])
 
-    # 5. answers: align exact zh-HK system question text + lock support
-    zh_qs = [str(q.get("q") or "") for q in (g.get("questions") or []) if isinstance(q, dict) and q.get("q")]
+    # 5. answers: align exact target system question text + lock support
+    target_qs = [str(q.get("q") or "") for q in (g.get("questions") or []) if isinstance(q, dict) and q.get("q")]
     en_ans = en_oia.get("answers") or []
-    zh_ans = out.get("answers") or []
-    if isinstance(zh_ans, list):
-        for idx, za in enumerate(zh_ans):
+    loc_ans = out.get("answers") or []
+    if isinstance(loc_ans, list):
+        for idx, za in enumerate(loc_ans):
             if not isinstance(za, dict):
                 continue
-            if idx < len(zh_qs):
-                za["question"] = zh_qs[idx]
+            if idx < len(target_qs):
+                za["question"] = target_qs[idx]
             if idx < len(en_ans) and isinstance(en_ans[idx], dict) and "support" in en_ans[idx]:
                 za["support"] = copy.deepcopy(en_ans[idx]["support"])
 
     # 6. tensions: lock tradition IDs & support
     en_ten = en_oia.get("tensions") or []
-    zh_ten = out.get("tensions") or []
-    if isinstance(zh_ten, list) and len(zh_ten) == len(en_ten):
-        for zt, et in zip(zh_ten, en_ten):
+    loc_ten = out.get("tensions") or []
+    if isinstance(loc_ten, list) and len(loc_ten) == len(en_ten):
+        for zt, et in zip(loc_ten, en_ten):
             if not (isinstance(zt, dict) and isinstance(et, dict)):
                 continue
             zpos = zt.get("positions") or []
@@ -272,48 +398,46 @@ def lock_structure_from_en(
                             zp["support"] = copy.deepcopy(ep["support"])
                         zp.pop("tradition_label", None)
 
-    # 7. applications: lock support & ensure trailing full-width question mark
+    # 7. applications: lock support & enforce locale question mark
     en_app = en_oia.get("applications") or []
-    zh_app = out.get("applications") or []
-    if isinstance(zh_app, list):
-        for idx, za in enumerate(zh_app):
+    loc_app = out.get("applications") or []
+    if isinstance(loc_app, list):
+        for idx, za in enumerate(loc_app):
             if not isinstance(za, dict):
                 continue
             if idx < len(en_app) and isinstance(en_app[idx], dict) and "support" in en_app[idx]:
                 za["support"] = copy.deepcopy(en_app[idx]["support"])
             q_s = str(za.get("question") or "").strip()
-            if q_s and q_s[-1] not in ("?", "？"):
-                za["question"] = q_s.rstrip("。.!！") + "？"
+            if q_s and q_s[-1] not in ("?", "？", "؟"):
+                za["question"] = q_s.rstrip("。.!！،") + qmark
 
     # 8. allusion_notes: lock exact ref coordinates
     en_allu = en_oia.get("allusion_notes") or []
-    zh_allu = out.get("allusion_notes") or []
-    if isinstance(zh_allu, list) and len(zh_allu) == len(en_allu):
-        for za, ea in zip(zh_allu, en_allu):
+    loc_allu = out.get("allusion_notes") or []
+    if isinstance(loc_allu, list) and len(loc_allu) == len(en_allu):
+        for za, ea in zip(loc_allu, en_allu):
             if isinstance(za, dict) and isinstance(ea, dict) and "ref" in ea:
                 za["ref"] = copy.deepcopy(ea["ref"])
 
-    # 9. glossary: lock exact orig & strong from verified English OIA + dedupe verbose synonym lists
+    # 9. glossary: lock exact orig & strong from verified English OIA + concise gloss formatting
     en_glo = en_oia.get("glossary") or []
-    zh_glo = out.get("glossary") or []
-    if isinstance(zh_glo, list) and len(zh_glo) == len(en_glo):
-        for zg, eg in zip(zh_glo, en_glo):
+    loc_glo = out.get("glossary") or []
+    if isinstance(loc_glo, list) and len(loc_glo) == len(en_glo):
+        for zg, eg in zip(loc_glo, en_glo):
             if isinstance(zg, dict) and isinstance(eg, dict):
                 if "orig" in eg:
                     zg["orig"] = eg["orig"]
                 if "strong" in eg:
                     zg["strong"] = eg["strong"]
-                z_val = str(zg.get("zh") or "").strip()
+                z_val = str(zg.get("zh") or zg.get("gloss") or "").strip()
                 if z_val:
                     parts = [p.strip() for p in re.split(r"[、,，;；/／]+", z_val) if p.strip()]
                     dedup: list[str] = []
                     for p in parts:
                         if p not in dedup:
                             dedup.append(p)
-                    if len(dedup) >= 2:
-                        zg["zh"] = "／".join(dedup[:2])
-                    elif dedup:
-                        zg["zh"] = dedup[0]
+                    if dedup:
+                        zg["zh"] = g_sep.join(dedup[:g_max])
 
     # 10. divergence_notes: filter strictly to valid target xt_verses + valid trans codes
     xt_map = {
@@ -350,132 +474,233 @@ def lock_structure_from_en(
     return out
 
 
-def build_en2zh_prompt(en_oia: dict[str, Any], zh_bundle: dict[str, Any]) -> str:
-    """Build the scripture-aligned Layer 1+2 -> Layer 3 (zh-HK) localization prompt."""
-    g = zh_bundle.get("group") or {}
-    ref = g.get("ref") or f"pid={zh_bundle.get('passage_id')}"
-    verses_txt = "\n".join(f"- {g.get('c')}:{v['v']} {v['text']}" for v in (g.get("verses") or []))
-    qs = [q["q"] for q in (g.get("questions") or []) if isinstance(q, dict) and q.get("q")]
-    qs_txt = "\n".join(f"{i}. {q}" for i, q in enumerate(qs, 1)) or "(無)"
-    xts = g.get("xt_verses") or []
-    xt_lines = [f"- v{xt['v']}: " + json.dumps(xt.get("xt_texts") or {}, ensure_ascii=False) for xt in xts[:6]]
-    xt_txt = "\n".join(xt_lines) or "(無)"
+def build_localize_prompt(
+    en_oia: dict[str, Any],
+    target_bundle: dict[str, Any],
+    locale: dict[str, Any],
+    *,
+    en_bundle: dict[str, Any] | None = None,
+) -> str:
+    """Build a 100% language-agnostic Layer 1+2 -> Layer 3 localization prompt driven by `locale`."""
+    g = target_bundle.get("group") or {}
+    ref = g.get("ref") or f"pid={target_bundle.get('passage_id')}"
+    lang_code = locale["code"]
+    native_name = locale.get("native_name") or lang_code
+    bible_name = locale.get("default_bible_name") or f"Target {lang_code} Bible"
 
+    # Dynamic Parallel Scripture Alignment (EN <-> Target Bible): eliminates hardcoded proper-noun tables!
+    en_vmap = {
+        int(v["v"]): str(v.get("text") or "")
+        for v in (((en_bundle or {}).get("group") or {}).get("verses") or [])
+        if isinstance(v, dict) and "v" in v
+    }
+    verse_lines = []
+    for v in (g.get("verses") or []):
+        vn = int(v["v"])
+        t_txt = str(v.get("text") or "")
+        e_txt = en_vmap.get(vn)
+        if e_txt:
+            verse_lines.append(f"- {g.get('c')}:{vn}\n  [EN] {e_txt}\n  [{lang_code}] {t_txt}")
+        else:
+            verse_lines.append(f"- {g.get('c')}:{vn} {t_txt}")
+    verses_txt = "\n".join(verse_lines) or "(none)"
+
+    # Original word -> target span alignment hints (when available in bundle)
     span_hints = []
     seen_st: set[str] = set()
-    for vd in (zh_bundle.get("verses_detail") or {}).values():
+    for vd in (target_bundle.get("verses_detail") or {}).values():
         for w in (vd.get("words") or []):
             st = str(w.get("strong") or "").upper()
-            sp = str(w.get("zh_span") or "").strip()
+            sp = str(w.get("zh_span") or w.get("span") or "").strip()
             lm = str(w.get("lemma") or w.get("surface") or "").strip()
             if st and sp and st not in seen_st:
                 seen_st.add(st)
-                span_hints.append(f"{lm}({st})→和合本「{sp}」")
-    span_txt = "、".join(span_hints[:35])
+                span_hints.append(f"{lm}({st}) -> {sp}")
+    span_txt = ", ".join(span_hints[:35]) or "(use parallel verses above)"
+
+    qs = [q["q"] for q in (g.get("questions") or []) if isinstance(q, dict) and q.get("q")]
+    qs_txt = "\n".join(f"{i}. {q}" for i, q in enumerate(qs, 1)) or "(none)"
+
+    xts = g.get("xt_verses") or []
+    xt_txt = "\n".join(f"- v{xt['v']}: " + json.dumps(xt.get("xt_texts") or {}, ensure_ascii=False) for xt in xts[:6]) or "(none)"
+
+    guidelines = "\n".join(f"- {rule}" for rule in (locale.get("style_guidelines") or []))
+    terms = locale.get("terminology_hints") or {}
+    terms_txt = "\n".join(f"- `{k}` -> {v}" for k, v in terms.items()) if terms else "(follow parallel scripture terms above)"
+
+    examples = locale.get("style_examples") or []
+    ex_blocks = []
+    for ex in examples[:3]:
+        ex_blocks.append(
+            f"- Source EN: {ex.get('english', '')}\n"
+            f"  Avoid stiff literal: {ex.get('bad_literal', '')}\n"
+            f"  Preferred native {lang_code}: {ex.get('good_native', '')}"
+        )
+    ex_txt = "\n".join(ex_blocks) if ex_blocks else "(none)"
+
+    latin_rule = (
+        f"- **ZERO English words or Latin transliterations in {lang_code} prose**: replace any English terms, biblical place names, Hebrew/Greek grammar words, or Latin transliterations with idiomatic {native_name} or the original Hebrew/Greek script glyph from `glossary`.\n"
+        if locale.get("forbid_latin_prose")
+        else f"- **Full localization into {native_name}**: do NOT leave untranslated English clauses; retain original Hebrew/Greek glyphs where cited.\n"
+    )
 
     return (
-        f"你係專業聖經釋經與香港繁體中文（zh-HK）神學翻譯編輯。請將以下已通過五重原文驗證嘅【英文 OIA 研經 JSON】，精準、自然、忠實地翻譯為**香港繁體中文（zh-HK）OIA JSON**。\n\n"
-        f"## 本段經文（{ref}，和合本繁體 CUT — 譯文引用經文用語時須對齊和合本措辭）\n{verses_txt}\n\n"
-        f"## 本段原文字對照和合本參考\n{span_txt}\n\n"
-        f"## 本段中文系統問題清單（answers[] 必須逐條對應並原樣保留中文 question）\n{qs_txt}\n\n"
-        f"## 本段中文站 xt_verses（divergence_notes 如有，只可用此清單內嘅 v 與譯本代碼）\n{xt_txt}\n\n"
-        "## 嚴格翻譯鐵律（必須 100% 遵守）\n"
-        "1. **零結構改動**：必須保留全部 11 個頂層欄位，並原封不動保留所有 `b/c/v` 數字座標、`strong` 編號、`orig` 希伯來／希臘原文字、`tradition` / `kind` / `basis` / `principle_type` 枚舉 ID、`segments` 節號範圍，以及各陣列項目數量。\n"
-        "2. **地道香港繁體中文（反翻譯腔）＋保留原文字形**：除希伯來／希臘原文字形、`strong`（如 H1285/G26）、合法枚舉 ID 及 `divergence_notes[].readings[].rendering` 外，**所有中文散文欄嚴禁夾雜任何英文單詞或拉丁音譯（包括短音譯如 `ki`、`el`、`logos`），亦嚴禁簡體字或異國亂碼**。凡英文母本散文出現原文字形或拉丁音譯，直接換成對應希伯來／希臘原文字形（如「『神』（אֱלֹהִים）」、「連接詞 כִּי（因為）」）。行文須為自然流暢嘅華人神學釋經繁體中文，切勿逐字硬譯英文句式！\n"
-        "3. **神學專詞規範對照（必須準確意譯，嚴禁直譯錯義）**：\n"
-        "   - `divine council` → **「天上議會」或「神聖議會」**（嚴禁譯作「眾神議會」）\n"
-        "   - `plural of majesty` → **「尊榮複數」或「威嚴複數」**\n"
-        "   - `anthropocentric` → **「以人為中心」**（標題切勿硬譯生硬詞）\n"
-        "   - `anthropomorphic` → 指神人位格互動時宜譯**「位格關係／神人對應關係」**，指擬人修辭時譯**「擬人修辭」**\n"
-        "   - `coats of skins / clothing` → **「皮衣／賜衣遮蓋」**\n"
-        "   - `stewardship` → **「管家職分」**；`hapax legomenon` → **「全本聖經僅見一次的孤詞」**；`etiology` → **「起源敘述／成因論」**；`inclusio` → **「首尾呼應」**；`chiasm` → **「交錯結構」**；`merism` → **「對舉修辭」**\n"
-        "4. **標題、詞表與各層質素**：\n"
-        "   - `meta.title`：自然精練（12 字內），**切勿**加上「：創世記 3:16-21」等經節尾綴。\n"
-        "   - `glossary[].zh`：只寫 **1–2 個精煉語境義**（優先對齊上方和合本詞義，以 `／` 分隔），嚴禁貼出四五個近義詞清單或重複字詞。\n"
-        "   - 完整保留所有原文洞見與多傳統張力（每條 `tensions[].positions[].reading` 至少 25 字繁體中文，切勿壓縮敷衍）。\n"
-        "5. **應用題（applications）**：`for_whom` 須保留具體處境對象；`question` 須為直指內心張力嘅開放式反思問句並以 `？` 結尾，嚴禁說教指令句。\n"
-        "6. **只輸出單一合法 JSON 物件**（前後不加 ```json 或任何解釋文字）。\n\n"
-        "## 待翻譯之已驗證英文 OIA JSON\n"
+        f"You are an expert Biblical exegete and native {native_name} theological editor.\n"
+        f"Localize the verified English Gateway OIA JSON below into natural, publication-grade **{native_name} (`{lang_code}`)** OIA JSON.\n\n"
+        f"## 1. Parallel Scripture Reference ({ref} — align all quotes, divine names, and proper nouns with {bible_name})\n{verses_txt}\n\n"
+        f"## 2. Original Word -> Target Scripture Span Hints\n{span_txt}\n\n"
+        f"## 3. Target System Questions (`answers[]` MUST preserve these exact question strings verbatim)\n{qs_txt}\n\n"
+        f"## 4. Target Translation Divergences (`xt_verses` — if `divergence_notes` is populated, use ONLY `v` and translation codes listed here)\n{xt_txt}\n\n"
+        f"## 5. Terminology Guidance (`{lang_code}`)\n{terms_txt}\n\n"
+        f"## 6. Style Examples (Anti-Translationese)\n{ex_txt}\n\n"
+        f"## 7. Non-Negotiable Rules\n"
+        f"- **Zero structural changes**: keep ALL 11 top-level keys (`meta`, `segments`, `observations`, `layer_notes`, `theses`, `answers`, `tensions`, `applications`, `allusion_notes`, `divergence_notes`, `glossary`) and preserve every `b/c/v`, `strong`, `orig` Hebrew/Greek token, enum ID (`kind`, `basis`, `tradition`, `principle_type`), `segments` range, and item count.\n"
+        f"{latin_rule}"
+        f"- **Title**: {locale.get('max_title_hint', 'concise scholarly title')}; NEVER append chapter/verse numbers.\n"
+        f"- **Preserve exegetical depth**: keep every original-language insight and competing theological reading in full (`tensions[].positions[].reading` >= {locale.get('min_tension_chars', 30)} chars).\n"
+        f"- **Applications**: open-ended reflective questions ending with `{locale.get('question_mark', '?')}`, zero imperative preaching.\n"
+        f"{guidelines}\n"
+        f"- **Output ONLY one valid JSON object** (no markdown fences, no commentary).\n\n"
+        f"## 8. Verified English Gateway OIA JSON to Localize\n"
         + json.dumps(strip_api_labels(en_oia), ensure_ascii=False)
     )
 
 
-def translate_en_oia_to_zh(
+def backfill_missing_sections(
+    loc_obj: dict[str, Any],
     en_oia: dict[str, Any],
-    zh_bundle: dict[str, Any],
+    target_bundle: dict[str, Any],
+    locale: dict[str, Any],
     *,
+    llm_call: Callable[[list[dict[str, str]]], str],
+) -> list[str]:
+    """If an LLM dropped any required top-level section (e.g. `theses`), translate ONLY missing keys and merge."""
+    req_keys = ("meta", "segments", "observations", "layer_notes", "theses", "answers", "tensions", "applications", "glossary")
+    missing = {}
+    for k in req_keys:
+        ev = en_oia.get(k)
+        lv = loc_obj.get(k)
+        if ev and (lv is None or (isinstance(lv, (list, dict)) and len(lv) == 0)):
+            missing[k] = ev
+    if not missing:
+        return []
+    g = target_bundle.get("group") or {}
+    ref = g.get("ref") or f"pid={target_bundle.get('passage_id')}"
+    lang_code = locale["code"]
+    native_name = locale.get("native_name") or lang_code
+    prompt = (
+        f"Your previous {native_name} (`{lang_code}`) localization of {ref} omitted these top-level keys: {list(missing.keys())}.\n"
+        f"Translate ONLY these missing keys into pure, idiomatic {native_name} (preserving all `b/c/v`, `strong`, `orig` glyphs, and item counts; zero untranslated English words).\n"
+        "Output ONLY one valid JSON object containing those exact top-level keys:\n"
+        + json.dumps(missing, ensure_ascii=False)
+    )
+    raw_sub = llm_call([
+        {"role": "system", "content": f"Translate the missing OIA JSON sections into pure {native_name} ({lang_code}). Output ONLY one valid JSON object."},
+        {"role": "user", "content": prompt},
+    ])
+    sub_obj, _ = extract_json_object(raw_sub)
+    filled: list[str] = []
+    if isinstance(sub_obj, dict):
+        for k in missing:
+            if sub_obj.get(k):
+                loc_obj[k] = sub_obj[k]
+                filled.append(k)
+    return filled
+
+
+def localize_oia_single(
+    en_oia: dict[str, Any],
+    target_bundle: dict[str, Any],
+    *,
+    lang: str = "zh-HK",
+    en_bundle: dict[str, Any] | None = None,
     kal_hits: list[dict[str, Any]] | None = None,
     llm_call: Callable[[list[dict[str, str]]], str] | None = None,
+    locales_dir: str | None = None,
+    max_repairs: int = 2,
+    label: str = "single",
 ) -> dict[str, Any]:
-    """Translate verified English Gateway OIA JSON -> Traditional Chinese (zh-HK) OIA JSON with 5-gate verification."""
+    """Localize verified English Gateway OIA -> target language OIA on one model endpoint with 5-gate verification."""
     t0 = time.time()
     caller = llm_call or default_llm_call
-    bundle_chk = dict(zh_bundle)
+    locale = load_locale_pack(lang, locales_dir=locales_dir)
+    bundle_chk = dict(target_bundle)
     if kal_hits:
         bundle_chk["kal_hits"] = kal_hits
 
-    user_prompt = build_en2zh_prompt(en_oia, zh_bundle)
+    user_prompt = build_localize_prompt(en_oia, target_bundle, locale, en_bundle=en_bundle)
     messages = [
         {
             "role": "system",
-            "content": "You are a precise Biblical exegesis translator producing strictly valid JSON in Traditional Chinese (Hong Kong, zh-HK). Output ONLY one valid JSON object.",
+            "content": (
+                f"You are a precise Biblical exegesis localizer producing strictly valid JSON in "
+                f"{locale.get('native_name', lang)} ({lang}). Output ONLY one valid JSON object."
+            ),
         },
         {"role": "user", "content": user_prompt},
     ]
+
+    def _postprocess(obj: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any], list[str]]:
+        backfill_missing_sections(obj, en_oia, target_bundle, locale, llm_call=caller)
+        obj = lock_structure_from_en(obj, en_oia, target_bundle, locale)
+        obj = apply_locale_cleanups(obj, locale)
+        af = autofill_missing_glossary(obj, bundle_chk, lang=lang)
+        prune_excess_uncited_glossary(obj)
+        rep = check_oia_json(obj, bundle_chk, lang=lang, strict_all_questions=True, require_glossary_coverage=True)
+        purity_errs = check_locale_purity(obj, locale)
+        if purity_errs:
+            rep["passed"] = False
+            rep["errors"] = list(rep.get("errors") or []) + purity_errs[:12]
+            rep["error_count"] = len(rep["errors"])
+        return obj, rep, af
 
     raw = caller(messages)
     parsed, parse_err = extract_json_object(raw)
     autofilled: list[str] = []
 
     if isinstance(parsed, dict):
-        parsed = lock_structure_from_en(parsed, en_oia, zh_bundle)
-        parsed = strip_paren_latin_translits(parsed)
-        autofilled = autofill_missing_glossary(parsed, bundle_chk, lang="zh-HK")
-        prune_excess_uncited_glossary(parsed)
-        report = check_oia_json(parsed, bundle_chk, lang="zh-HK", strict_all_questions=True, require_glossary_coverage=True)
-        stray_lat = find_stray_latin_tokens(parsed)
-        if stray_lat:
-            report["passed"] = False
-            report["errors"] = list(report.get("errors") or []) + stray_lat[:10]
-            report["error_count"] = len(report["errors"])
+        parsed, report, af0 = _postprocess(parsed)
+        autofilled.extend(af0)
     else:
         report = {"passed": False, "error_count": 1, "errors": [f"JSON parse failed: {parse_err}"], "parsed": None}
 
     repaired = False
-    if not report["passed"]:
+    last_raw = raw
+    for rep_round in range(max_repairs):
+        if report["passed"]:
+            break
         repaired = True
         errs_txt = "\n".join(f"- {e}" for e in (report.get("errors") or [])[:12])
         wl_hint = build_repair_whitelist_hint(bundle_chk)
         repair_msg = (
-            f"你剛才翻譯嘅繁體中文 OIA JSON 未通過驗收，請針對以下錯誤修正並重新輸出完整單一合法 JSON：\n{errs_txt}\n\n"
-            "特別提醒：\n"
-            "- 所有中文欄位嚴禁夾雜英文單字、拉丁音譯或簡體字；\n"
-            "- 切勿改動任何 b/c/v 座標、Strong's 號或原文字；\n"
+            f"Your {locale.get('native_name', lang)} (`{lang}`) OIA JSON failed verification (repair round {rep_round + 1}). "
+            f"Fix every issue below and output the complete single valid JSON object:\n{errs_txt}\n\n"
+            "Strict reminders:\n"
+            "- Preserve ALL 11 top-level keys (never drop `theses`, `observations`, `tensions`, or `applications`).\n"
+            "- Do NOT leave untranslated English words, grammar terms, or Latin transliterations in non-Latin prose.\n"
+            "- Never alter `b/c/v` coordinates, Strong's IDs, or verified Hebrew/Greek tokens.\n"
             f"{wl_hint}\n"
-            "只輸出修正後嘅單一合法 JSON 物件（前後不加文字）。"
+            "Output ONLY the corrected single valid JSON object."
         )
-        messages.append({"role": "assistant", "content": raw[:12000]})
-        messages.append({"role": "user", "content": repair_msg})
-        raw2 = caller(messages)
-        parsed2, parse_err2 = extract_json_object(raw2)
-        if isinstance(parsed2, dict):
-            parsed2 = lock_structure_from_en(parsed2, en_oia, zh_bundle)
-            parsed2 = strip_paren_latin_translits(parsed2)
-            autofilled2 = autofill_missing_glossary(parsed2, bundle_chk, lang="zh-HK")
-            prune_excess_uncited_glossary(parsed2)
-            autofilled.extend(autofilled2)
-            report = check_oia_json(parsed2, bundle_chk, lang="zh-HK", strict_all_questions=True, require_glossary_coverage=True)
-            stray_lat2 = find_stray_latin_tokens(parsed2)
-            if stray_lat2:
-                report["passed"] = False
-                report["errors"] = list(report.get("errors") or []) + stray_lat2[:10]
-                report["error_count"] = len(report["errors"])
-            parsed = parsed2
+        cur_msgs = [
+            messages[0],
+            messages[1],
+            {"role": "assistant", "content": (json.dumps(parsed, ensure_ascii=False) if isinstance(parsed, dict) else last_raw)[:14000]},
+            {"role": "user", "content": repair_msg},
+        ]
+        raw_next = caller(cur_msgs)
+        last_raw = raw_next
+        parsed_next, parse_err_next = extract_json_object(raw_next)
+        if isinstance(parsed_next, dict):
+            parsed_next, report, af_next = _postprocess(parsed_next)
+            autofilled.extend(af_next)
+            parsed = parsed_next
         else:
-            report = {"passed": False, "error_count": 1, "errors": [f"Repair JSON parse failed: {parse_err2}"], "parsed": None}
-            parsed = None
+            report = {"passed": False, "error_count": 1, "errors": [f"Repair JSON parse failed: {parse_err_next}"], "parsed": None}
 
     return {
+        "label": label,
+        "lang": lang,
         "passed": bool(report.get("passed")),
         "error_count": int(report.get("error_count") or 0),
         "errors": report.get("errors") or [],
@@ -484,3 +709,174 @@ def translate_en_oia_to_zh(
         "elapsed_s": round(time.time() - t0, 1),
         "parsed": parsed,
     }
+
+
+def _compact_for_judge(oia: dict[str, Any]) -> dict[str, Any]:
+    """Extract the prose-bearing fields for fast, focused anonymized pairwise evaluation."""
+    return {
+        "meta": oia.get("meta"),
+        "layer_notes": oia.get("layer_notes"),
+        "observations": [x.get("point") for x in (oia.get("observations") or []) if isinstance(x, dict)],
+        "theses": [x.get("claim") for x in (oia.get("theses") or []) if isinstance(x, dict)],
+        "tensions": [
+            {"issue": t.get("issue"), "readings": [p.get("reading") for p in (t.get("positions") or []) if isinstance(p, dict)]}
+            for t in (oia.get("tensions") or []) if isinstance(t, dict)
+        ],
+        "applications": [
+            {"for_whom": a.get("for_whom"), "question": a.get("question")}
+            for a in (oia.get("applications") or []) if isinstance(a, dict)
+        ],
+        "glossary": [(g.get("orig"), g.get("zh")) for g in (oia.get("glossary") or [])[:8] if isinstance(g, dict)],
+    }
+
+
+def judge_localized_pair(
+    en_oia: dict[str, Any],
+    cand_host: dict[str, Any],
+    cand_peer: dict[str, Any],
+    target_bundle: dict[str, Any],
+    locale: dict[str, Any],
+    *,
+    judge_call: Callable[[list[dict[str, str]]], str],
+    rng: random.Random | None = None,
+) -> tuple[str, str]:
+    """Anonymized pairwise bilingual judge (never rewrites). Returns (winner 'host'|'peer', reason)."""
+    r = rng or random.Random()
+    swap = r.choice([False, True])
+    cand_a = cand_peer if swap else cand_host
+    cand_b = cand_host if swap else cand_peer
+    map_slot = {"A": "peer" if swap else "host", "B": "host" if swap else "peer"}
+
+    g = target_bundle.get("group") or {}
+    verses_snip = "\n".join(f"- {g.get('c')}:{v['v']} {v['text']}" for v in (g.get("verses") or [])[:12])
+    lang_code = locale["code"]
+    native_name = locale.get("native_name") or lang_code
+
+    prompt = (
+        f"You are a blind bilingual Biblical exegesis judge comparing two already-verified {native_name} (`{lang_code}`) "
+        f"localizations (Candidate A vs Candidate B) of the same English OIA study.\n"
+        "Both candidates already passed all structural and citation checks. Choose the BETTER localization strictly on:\n"
+        "1. **Exegetical Fidelity**: preserves all original-language nuances and balanced multi-tradition arguments from the English source.\n"
+        "2. **Scripture-Register Alignment**: aligns wording, divine names, and proper nouns naturally with the target Bible verses below.\n"
+        f"3. **Native Scholarly Fluency**: reads like a native {native_name} biblical scholar, free of awkward English syntax calques or redundant phrasing.\n\n"
+        f"## Target Scripture ({g.get('ref', '')})\n{verses_snip}\n\n"
+        "## Source English OIA (compact)\n" + json.dumps(_compact_for_judge(en_oia), ensure_ascii=False) + "\n\n"
+        "## Candidate A\n" + json.dumps(_compact_for_judge(cand_a), ensure_ascii=False) + "\n\n"
+        "## Candidate B\n" + json.dumps(_compact_for_judge(cand_b), ensure_ascii=False) + "\n\n"
+        'Output ONLY one JSON object: {"winner": "A" or "B", "reason": "one concise sentence explaining why"}'
+    )
+    try:
+        raw = judge_call([
+            {"role": "system", "content": "You are an impartial blind judge. Output ONLY valid JSON: {\"winner\": \"A\" or \"B\", \"reason\": \"...\"}."},
+            {"role": "user", "content": prompt},
+        ])
+        obj, _ = extract_json_object(raw)
+        if isinstance(obj, dict):
+            w = str(obj.get("winner") or "").strip().upper()
+            if w in ("A", "B"):
+                return map_slot[w], str(obj.get("reason") or "").strip()[:240]
+    except Exception as exc:
+        return "host", f"judge_fallback_host: {exc!r}"[:200]
+    return "host", "judge_parse_fallback_host"
+
+
+def localize_oia_ensemble(
+    en_oia: dict[str, Any],
+    target_bundle: dict[str, Any],
+    *,
+    lang: str = "zh-HK",
+    en_bundle: dict[str, Any] | None = None,
+    kal_hits: list[dict[str, Any]] | None = None,
+    host_call: Callable[[list[dict[str, str]]], str],
+    peer_call: Callable[[list[dict[str, str]]], str] | None = None,
+    judge_call: Callable[[list[dict[str, str]]], str] | None = None,
+    locales_dir: str | None = None,
+    max_repairs: int = 1,
+) -> dict[str, Any]:
+    """Dual-Machine Parallel Ensemble Localization (Layer 2 EN -> Layer 3 <lang>).
+
+    Runs Host & Peer concurrently -> deterministic 5-gate filter first -> anonymized pairwise judge on ties.
+    Falls back cleanly to single-machine Host if `peer_call` is None or raises an error.
+    """
+    t0 = time.time()
+    locale = load_locale_pack(lang, locales_dir=locales_dir)
+
+    if peer_call is None:
+        res = localize_oia_single(
+            en_oia, target_bundle, lang=lang, en_bundle=en_bundle, kal_hits=kal_hits,
+            llm_call=host_call, locales_dir=locales_dir, max_repairs=max(2, max_repairs), label="host",
+        )
+        res["ensemble"] = {"mode": "single_host", "winner": "host", "decision": "peer_disabled"}
+        return res
+
+    def _run_side(side: str, caller: Callable[[list[dict[str, str]]], str]) -> dict[str, Any]:
+        try:
+            return localize_oia_single(
+                en_oia, target_bundle, lang=lang, en_bundle=en_bundle, kal_hits=kal_hits,
+                llm_call=caller, locales_dir=locales_dir, max_repairs=max_repairs, label=side,
+            )
+        except Exception as exc:
+            return {
+                "label": side, "lang": lang, "passed": False, "error_count": 99,
+                "errors": [f"{side}_exception: {exc!r}"], "repaired": False,
+                "autofilled_glossary": [], "elapsed_s": round(time.time() - t0, 1), "parsed": None,
+            }
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        f_host = pool.submit(_run_side, "host", host_call)
+        f_peer = pool.submit(_run_side, "peer", peer_call)
+        r_host = f_host.result()
+        r_peer = f_peer.result()
+
+    h_ok = r_host["passed"] and isinstance(r_host.get("parsed"), dict)
+    p_ok = r_peer["passed"] and isinstance(r_peer.get("parsed"), dict)
+
+    if h_ok and not p_ok:
+        winner_side, decision, reason = "host", "gate_only_host", f"peer failed ({r_peer['error_count']} errs)"
+        win_res = r_host
+    elif p_ok and not h_ok:
+        winner_side, decision, reason = "peer", "gate_only_peer", f"host failed ({r_host['error_count']} errs)"
+        win_res = r_peer
+    elif h_ok and p_ok:
+        j_caller = judge_call or host_call
+        winner_side, reason = judge_localized_pair(
+            en_oia, r_host["parsed"], r_peer["parsed"], target_bundle, locale, judge_call=j_caller
+        )
+        decision = f"judge_{winner_side}"
+        win_res = r_host if winner_side == "host" else r_peer
+    else:
+        # Neither passed: pick candidate with valid dict and fewest errors
+        h_valid = isinstance(r_host.get("parsed"), dict)
+        p_valid = isinstance(r_peer.get("parsed"), dict)
+        if p_valid and (not h_valid or r_peer["error_count"] < r_host["error_count"]):
+            winner_side, decision, reason = "peer", "both_failed_pick_peer", "peer had fewer errors"
+            win_res = r_peer
+        else:
+            winner_side, decision, reason = "host", "both_failed_pick_host", "host had fewer errors"
+            win_res = r_host
+
+    out = dict(win_res)
+    out["elapsed_s"] = round(time.time() - t0, 1)
+    out["ensemble"] = {
+        "mode": "parallel_ensemble",
+        "winner": winner_side,
+        "decision": decision,
+        "reason": reason,
+        "host": {"passed": r_host["passed"], "error_count": r_host["error_count"], "elapsed_s": r_host["elapsed_s"], "repaired": r_host["repaired"]},
+        "peer": {"passed": r_peer["passed"], "error_count": r_peer["error_count"], "elapsed_s": r_peer["elapsed_s"], "repaired": r_peer["repaired"]},
+    }
+    return out
+
+
+# Backward-compatible convenience alias
+def translate_en_oia_to_zh(
+    en_oia: dict[str, Any],
+    zh_bundle: dict[str, Any],
+    *,
+    en_bundle: dict[str, Any] | None = None,
+    kal_hits: list[dict[str, Any]] | None = None,
+    llm_call: Callable[[list[dict[str, str]]], str] | None = None,
+) -> dict[str, Any]:
+    return localize_oia_single(
+        en_oia, zh_bundle, lang="zh-HK", en_bundle=en_bundle, kal_hits=kal_hits, llm_call=llm_call
+    )

@@ -1,0 +1,29 @@
+{
+  "code": "ar",
+  "native_name": "Arabic (العربية)",
+  "direction": "rtl",
+  "script_family": "non_latin",
+  "forbid_latin_prose": true,
+  "question_mark": "؟",
+  "glossary_sep": " / ",
+  "glossary_max_parts": 2,
+  "min_tension_chars": 35,
+  "max_title_hint": "concise scholarly Arabic title",
+  "default_bible_name": "Smith & Van Dyke Arabic Bible (Public Domain)",
+  "style_guidelines": [
+    "Write clear, formal Modern Standard Arabic biblical exegesis aligned with the attached Arabic Bible verses.",
+    "Do not leave untranslated English words or Latin transliterations in Arabic prose; retain Hebrew/Greek original glyphs where cited.",
+    "End every application question with the Arabic question mark '؟'."
+  ],
+  "terminology_hints": {
+    "divine council": "المجلس السماوي",
+    "plural of majesty": "جمع التعظيم",
+    "stewardship": "الوكالة",
+    "chiasm": "البنية التصالبية",
+    "inclusio": "الإطار اللفظي"
+  },
+  "regex_replacements": [
+    ["\\s+([،؛؟.!])", "\\1"]
+  ],
+  "style_examples": []
+}

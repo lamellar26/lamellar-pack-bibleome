@@ -1,0 +1,71 @@
+{
+  "code": "zh-HK",
+  "native_name": "Traditional Chinese (Hong Kong, 繁體中文)",
+  "direction": "ltr",
+  "script_family": "non_latin",
+  "forbid_latin_prose": true,
+  "question_mark": "？",
+  "glossary_sep": "／",
+  "glossary_max_parts": 2,
+  "min_tension_chars": 25,
+  "max_title_hint": "12 CJK characters max, concise and natural",
+  "default_bible_name": "Chinese Union Version Traditional (CUT 1919 和合本繁體)",
+  "style_guidelines": [
+    "Write crisp, idiomatic Traditional Chinese (Hong Kong) biblical scholarship; avoid stiff English calques, excessive passive voice (被視為/被解釋為), or three consecutive 的.",
+    "Align Scripture terminology and divine/place/person names with CUT (e.g. consistently use 「神」 rather than mixing 「上帝」 when CUT uses 神).",
+    "Keep Hebrew/Greek original script glyphs in prose whenever the English source cites an original word or Latin transliteration (never leave Latin transliterations like Elohim, ki, wayyetsê, Qal, Piel).",
+    "Every glossary[].zh entry must give 1–2 concise contextual meanings separated by ／ (never paste long dictionary synonym lists)."
+  ],
+  "terminology_hints": {
+    "divine council": "天上議會／神聖議會（嚴禁譯作「眾神議會」）",
+    "plural of majesty": "尊榮複數／威嚴複數",
+    "anthropocentric": "以人為中心",
+    "stewardship": "管家職分",
+    "hapax legomenon": "全本聖經僅見一次的孤詞",
+    "etiology": "起源敘述／成因論",
+    "inclusio": "首尾呼應",
+    "chiasm": "交錯結構",
+    "merism": "對舉修辭",
+    "Qal": "卡爾詞幹",
+    "Piel": "皮爾詞幹",
+    "Hiphil": "希非爾詞幹",
+    "Niphal": "尼法爾詞幹",
+    "Hithpael": "希特帕爾詞幹",
+    "Pual": "普阿爾詞幹",
+    "Hophal": "霍法爾詞幹",
+    "Qatal": "完成式",
+    "Yiqtol": "未完成式",
+    "Wayyiqtol": "連續未完成式",
+    "Weqatal": "連續完成式",
+    "Aorist": "不定過去式"
+  },
+  "regex_replacements": [
+    ["\\bWayyiqtol\\b", "連續未完成式"],
+    ["\\bWeqatal\\b", "連續完成式"],
+    ["\\bHithpael\\b", "希特帕爾詞幹"],
+    ["\\bHiphil\\b", "希非爾詞幹"],
+    ["\\bNiphal\\b", "尼法爾詞幹"],
+    ["\\bHophal\\b", "霍法爾詞幹"],
+    ["\\bPiel\\b", "皮爾詞幹"],
+    ["\\bPual\\b", "普阿爾詞幹"],
+    ["\\bQatal\\b", "完成式"],
+    ["\\bYiqtol\\b", "未完成式"],
+    ["\\bQal\\b", "卡爾詞幹"],
+    ["\\bAorist\\b", "不定過去式"],
+    ["後代世代", "後代"],
+    ["\\s+([。，、；：？！）」』])", "\\1"],
+    ["([（「『])\\s+", "\\1"]
+  ],
+  "style_examples": [
+    {
+      "english": "Divine deliverance is enacted through a specific, visible sign (blood) that transforms immediate survival into a perpetual covenant obligation passed to future generations.",
+      "bad_literal": "神聖的拯救是透過一個具體的、可見的記號（血）來成就，這將眼前的生存轉化為傳承給後代世代的永恆盟約責任。",
+      "good_native": "神藉門楣上可見的血印施行拯救，使當下逃過滅命的經歷，轉化為代代相傳的立約禮儀。"
+    },
+    {
+      "english": "The use of 'We' is viewed by covenant theologians as deliberation within the divine council.",
+      "bad_literal": "「我們」的使用被聖約神學家視為天上的眾神議會內部的集體決策。",
+      "good_native": "聖約神學將「我們」理解為神在天上議會中的莊嚴商議。"
+    }
+  ]
+}

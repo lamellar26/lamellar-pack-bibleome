@@ -1,0 +1,38 @@
+{
+  "code": "es",
+  "native_name": "Spanish (Español)",
+  "direction": "ltr",
+  "script_family": "latin",
+  "forbid_latin_prose": false,
+  "question_mark": "?",
+  "glossary_sep": " / ",
+  "glossary_max_parts": 2,
+  "min_tension_chars": 40,
+  "max_title_hint": "10 words max, concise and natural",
+  "default_bible_name": "Reina-Valera 1909 (Public Domain)",
+  "style_guidelines": [
+    "Write natural, scholarly Spanish biblical exegesis; avoid stiff English syntax calques.",
+    "Align all biblical quotes, divine names, and proper nouns with the attached target Spanish Bible verses.",
+    "Preserve Hebrew/Greek original script glyphs from the source prose so every cited original term links cleanly to glossary.",
+    "Every glossary[].zh entry must give 1–2 concise contextual Spanish glosses separated by ' / '."
+  ],
+  "terminology_hints": {
+    "divine council": "consejo divino",
+    "plural of majesty": "plural mayestático",
+    "stewardship": "mayordomía",
+    "hapax legomenon": "hápax legómenon",
+    "inclusio": "inclusio",
+    "chiasm": "quiasmo",
+    "merism": "merismo"
+  },
+  "regex_replacements": [
+    ["\\s+([.,;:?!])", "\\1"]
+  ],
+  "style_examples": [
+    {
+      "english": "Divine judgment is paired with a precise, preservative covenant.",
+      "bad_literal": "El juicio divino es emparejado con un pacto preciso y preservador.",
+      "good_native": "El juicio divino va unido a un pacto preciso que preserva la vida."
+    }
+  ]
+}

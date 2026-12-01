@@ -50,6 +50,22 @@ KO_EXTRA_RANGES: tuple[tuple[int, int], ...] = (
     (0xAC00, 0xD7AF),  # Hangul Syllables
 )
 
+ARABIC_RANGES: tuple[tuple[int, int], ...] = (
+    (0x0600, 0x06FF),  # Arabic
+    (0x0750, 0x077F),  # Arabic Supplement
+    (0x08A0, 0x08FF),  # Arabic Extended-A
+    (0xFB50, 0xFDFF),  # Arabic Presentation Forms-A
+    (0xFE70, 0xFEFF),  # Arabic Presentation Forms-B
+)
+
+DEVANAGARI_RANGES: tuple[tuple[int, int], ...] = (
+    (0x0900, 0x097F),  # Devanagari
+)
+
+CYRILLIC_RANGES: tuple[tuple[int, int], ...] = (
+    (0x0400, 0x04FF),  # Cyrillic
+)
+
 def _is_big5(ch: str) -> bool:
     try:
         ch.encode("big5")
@@ -246,6 +262,132 @@ _PROFILES: dict[str, LanguageProfile] = {
         dual_stance_patterns=(),
         empty_layer_patterns=(),
     ),
+    "es": LanguageProfile(
+        code="es",
+        api_lang="es",
+        translation_key="rv1909",
+        allowed_script_ranges=(),
+        forbid_simplified=False,
+        ban_latin_in_prose=False,
+        glossary_gloss_mode="latin",
+        rules_subdir="en",
+        preachy_patterns=("debemos ", "tenemos que ", "los creyentes deben "),
+        verdict_patterns=("obviamente ", "sin duda alguna ", "la única interpretación correcta "),
+        dual_stance_patterns=(),
+        empty_layer_patterns=(),
+    ),
+    "pt": LanguageProfile(
+        code="pt",
+        api_lang="pt",
+        translation_key="web",
+        allowed_script_ranges=(),
+        forbid_simplified=False,
+        ban_latin_in_prose=False,
+        glossary_gloss_mode="latin",
+        rules_subdir="en",
+        preachy_patterns=("devemos ", "temos que "),
+        verdict_patterns=("obviamente ", "sem dúvida "),
+        dual_stance_patterns=(),
+        empty_layer_patterns=(),
+    ),
+    "fr": LanguageProfile(
+        code="fr",
+        api_lang="fr",
+        translation_key="web",
+        allowed_script_ranges=(),
+        forbid_simplified=False,
+        ban_latin_in_prose=False,
+        glossary_gloss_mode="latin",
+        rules_subdir="en",
+        preachy_patterns=("nous devons ", "il faut toujours "),
+        verdict_patterns=("évidemment ", "sans aucun doute "),
+        dual_stance_patterns=(),
+        empty_layer_patterns=(),
+    ),
+    "id": LanguageProfile(
+        code="id",
+        api_lang="id",
+        translation_key="web",
+        allowed_script_ranges=(),
+        forbid_simplified=False,
+        ban_latin_in_prose=False,
+        glossary_gloss_mode="latin",
+        rules_subdir="en",
+        preachy_patterns=("kita harus ", "kita wajib "),
+        verdict_patterns=("jelas sekali ", "tanpa ragu "),
+        dual_stance_patterns=(),
+        empty_layer_patterns=(),
+    ),
+    "sw": LanguageProfile(
+        code="sw",
+        api_lang="sw",
+        translation_key="web",
+        allowed_script_ranges=(),
+        forbid_simplified=False,
+        ban_latin_in_prose=False,
+        glossary_gloss_mode="latin",
+        rules_subdir="en",
+        preachy_patterns=("lazima tu", "tunapaswa "),
+        verdict_patterns=("bila shaka ",),
+        dual_stance_patterns=(),
+        empty_layer_patterns=(),
+    ),
+    "vi": LanguageProfile(
+        code="vi",
+        api_lang="vi",
+        translation_key="web",
+        allowed_script_ranges=(),
+        forbid_simplified=False,
+        ban_latin_in_prose=False,
+        glossary_gloss_mode="latin",
+        rules_subdir="en",
+        preachy_patterns=("chúng ta phải ", "chúng ta nên "),
+        verdict_patterns=("rõ ràng là ",),
+        dual_stance_patterns=(),
+        empty_layer_patterns=(),
+    ),
+    "ar": LanguageProfile(
+        code="ar",
+        api_lang="ar",
+        translation_key="ar_svd",
+        allowed_script_ranges=ARABIC_RANGES,
+        forbid_simplified=False,
+        ban_latin_in_prose=True,
+        glossary_gloss_mode="any",
+        rules_subdir="en",
+        preachy_patterns=("يجب علينا ", "ينبغي أن "),
+        verdict_patterns=("بلا شك ", "من الواضح تماما "),
+        dual_stance_patterns=(),
+        empty_layer_patterns=(),
+    ),
+    "hi": LanguageProfile(
+        code="hi",
+        api_lang="hi",
+        translation_key="web",
+        allowed_script_ranges=DEVANAGARI_RANGES,
+        forbid_simplified=False,
+        ban_latin_in_prose=True,
+        glossary_gloss_mode="any",
+        rules_subdir="en",
+        preachy_patterns=(),
+        verdict_patterns=(),
+        dual_stance_patterns=(),
+        empty_layer_patterns=(),
+    ),
+    "ru": LanguageProfile(
+        code="ru",
+        api_lang="ru",
+        translation_key="web",
+        allowed_script_ranges=CYRILLIC_RANGES,
+        forbid_simplified=False,
+        ban_latin_in_prose=True,
+        glossary_gloss_mode="any",
+        rules_subdir="en",
+        preachy_patterns=(),
+        verdict_patterns=(),
+        dual_stance_patterns=(),
+        empty_layer_patterns=(),
+    ),
 }
 
 
@@ -257,14 +399,11 @@ def get_profile(lang: str | None = "zh-HK") -> LanguageProfile:
     for k, prof in _PROFILES.items():
         if k.lower() == low:
             return prof
-    if low.startswith("en"):
-        return _PROFILES["en"]
+    prefix = low.split("-")[0].split("_")[0]
     if low.startswith("zh-cn") or low.startswith("zh_cn") or low == "zh-hans":
         return _PROFILES["zh-CN"]
-    if low.startswith("zh"):
+    if prefix == "zh":
         return _PROFILES["zh-HK"]
-    if low.startswith("ja"):
-        return _PROFILES["ja"]
-    if low.startswith("ko"):
-        return _PROFILES["ko"]
+    if prefix in _PROFILES:
+        return _PROFILES[prefix]
     return _PROFILES["en"]
