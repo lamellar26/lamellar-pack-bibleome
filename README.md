@@ -7,8 +7,26 @@ The **Bibleome O/I/A** vertical domain plate for [lamellar](https://github.com/l
 > - **`lamellar26/lamellar-pack-bibleome`** (this repo) is a Lamellar plate dedicated strictly to running and verifying OIA study pipelines on local models.
 
 ```bash
+# Install via PyPI or as a Lamellar pack
+pip install lamellar-pack-bibleome
+# or
 lamellar pack install https://github.com/lamellar26/lamellar-pack-bibleome
 ```
+
+## Three-Layer Gateway Architecture (`v0.2.0`)
+
+```
+Layer 1: Original Source of Truth (Hebrew WLC + Greek OpenGNT + morphology + Strong's + xrefs + allusions)
+   │  Stage 1: Deep exegetical reasoning directly from original languages (rules/en/oia_rules.md)
+   ▼
+Layer 2: English Gateway OIA (lang="en", 5-gate verified + isolated English KAL flywheel)
+   │  Stage 2: Schema-aware, scripture-aligned localization (bibleomecore.gateway)
+   ▼
+Layer 3: Target Language OIA (zh-HK aligned to CUT, extensible to es / pt / id / ar / sw ...)
+```
+
+- **Zero structural drift**: `bibleomecore.gateway.lock_structure_from_en` deterministically locks all `{b, c, v}` citations, Strong's IDs, original Hebrew/Greek glyphs, and enum IDs from Layers 1 + 2.
+- **Anti-transliteration & anti-translationese guards**: Built-in theological terminology alignment, stray Latin/diacritic transliteration scanner, and prose-cited glossary retention.
 
 ## What this plate enforces
 

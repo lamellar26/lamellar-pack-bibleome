@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lamellar-pack-bibleome"
+dynamic = ["version"]
+description = "Bibleome O/I/A vertical domain plate for Lamellar: Three-Layer Gateway exegesis, 5 deterministic verification gates, and 3-slot KAL recall."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "Apache-2.0"}
+authors = [{name = "Lamellar Authors"}]
+keywords = ["lamellar", "bibleome", "bible", "oia", "exegesis", "hebrew", "greek", "strongs", "rag"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: OS Independent",
+    "Topic :: Religion",
+    "Topic :: Text Processing :: Linguistic",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+
+[project.urls]
+Homepage = "https://github.com/lamellar26/lamellar-pack-bibleome"
+Source = "https://github.com/lamellar26/lamellar-pack-bibleome"
+Bibleome = "https://bibleome.org"
+
+[tool.setuptools]
+py-modules = ["pack"]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["bibleomecore*"]
+
+[tool.setuptools.data-files]
+"share/lamellar-pack-bibleome" = ["pack.json"]
+"share/lamellar-pack-bibleome/configs" = ["configs/bibleome.example.json"]
+"share/lamellar-pack-bibleome/rules/en" = ["rules/en/oia_rules.md"]
+"share/lamellar-pack-bibleome/rules/zh-HK" = ["rules/zh-HK/oia_rules.md"]
+
+[tool.setuptools.dynamic]
+version = {attr = "bibleomecore.__version__"}
