@@ -183,8 +183,10 @@ class BibleomeClient:
         self._put_cached(cache_key, ep, sanitized)
         return raw if self.allow_peek else sanitized
 
-    def get_passage(self, pid: int, force_refresh: bool = False) -> dict[str, Any]:
-        return self.fetch(f"/api/group/{int(pid)}", force_refresh=force_refresh)
+    def get_passage(self, pid: int, lang: str = "zh-HK", force_refresh: bool = False) -> dict[str, Any]:
+        prof = get_profile(lang)
+        ep = f"/api/group/{int(pid)}" if prof.api_lang == "zh-HK" else f"/api/group/{int(pid)}?lang={prof.api_lang}"
+        return self.fetch(ep, force_refresh=force_refresh)
 
     def get_signals(self, pid: int, force_refresh: bool = False) -> dict[str, Any]:
         try:
@@ -243,7 +245,7 @@ class BibleomeClient:
         include_chiasm: bool = True,
     ) -> dict[str, Any]:
         """Fetch complete sanitized O-layer material bundle for a passage (all SQLite-cached)."""
-        group = self.get_passage(pid)
+        group = self.get_passage(pid, lang=lang)
         xrefs = self.get_xrefs(pid)
         allusions = self.get_allusions(pid)
         b = int(group["b"])
