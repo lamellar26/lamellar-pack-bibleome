@@ -118,7 +118,7 @@ def make_llm_caller(
                 "model": model,
                 "messages": messages,
                 "temperature": 0.2,
-                "max_tokens": 4096,
+                "max_tokens": 6144,
                 "stream": False,
             }
             if json_mode:
@@ -129,7 +129,7 @@ def make_llm_caller(
                 "messages": messages,
                 "think": think,
                 "stream": False,
-                "options": {"temperature": 0.2, "num_predict": 4096},
+                "options": {"temperature": 0.2, "num_predict": 6144},
             }
             if json_mode:
                 payload["format"] = "json"
@@ -560,7 +560,7 @@ def build_localize_prompt(
         f"- **Preserve exegetical depth**: keep every original-language insight and competing theological reading in full (`tensions[].positions[].reading` >= {locale.get('min_tension_chars', 30)} chars).\n"
         f"- **Applications**: open-ended reflective questions ending with `{locale.get('question_mark', '?')}`, zero imperative preaching.\n"
         f"{guidelines}\n"
-        f"- **Output ONLY one valid JSON object** (no markdown fences, no commentary).\n\n"
+        f"- **Output ONLY one compact valid JSON object** (single-line or minimal whitespace, no indentation bloat, no markdown fences, no commentary).\n\n"
         f"## 8. Verified English Gateway OIA JSON to Localize\n"
         + json.dumps(strip_api_labels(en_oia), ensure_ascii=False)
     )
@@ -813,7 +813,7 @@ def localize_oia_ensemble(
         try:
             return localize_oia_single(
                 en_oia, target_bundle, lang=lang, en_bundle=en_bundle, kal_hits=kal_hits,
-                llm_call=caller, locales_dir=locales_dir, max_repairs=max_repairs, label=side,
+                llm_call=caller, locales_dir=locales_dir, max_repairs=0, label=side,
             )
         except Exception as exc:
             return {
@@ -828,8 +828,25 @@ def localize_oia_ensemble(
         r_host = f_host.result()
         r_peer = f_peer.result()
 
+    # If neither passed pass-1 and repairs are allowed, repair only the closer candidate (avoids doubling latency when either side already passed!)
     h_ok = r_host["passed"] and isinstance(r_host.get("parsed"), dict)
     p_ok = r_peer["passed"] and isinstance(r_peer.get("parsed"), dict)
+    if not h_ok and not p_ok and max_repairs > 0:
+        pick_peer_rep = isinstance(r_peer.get("parsed"), dict) and (
+            not isinstance(r_host.get("parsed"), dict) or r_peer["error_count"] < r_host["error_count"]
+        )
+        if pick_peer_rep:
+            r_peer = _run_side("peer", peer_call) if r_peer.get("parsed") is None else localize_oia_single(
+                en_oia, target_bundle, lang=lang, en_bundle=en_bundle, kal_hits=kal_hits,
+                llm_call=peer_call, locales_dir=locales_dir, max_repairs=max_repairs, label="peer",
+            )
+            p_ok = r_peer["passed"] and isinstance(r_peer.get("parsed"), dict)
+        else:
+            r_host = localize_oia_single(
+                en_oia, target_bundle, lang=lang, en_bundle=en_bundle, kal_hits=kal_hits,
+                llm_call=host_call, locales_dir=locales_dir, max_repairs=max_repairs, label="host",
+            )
+            h_ok = r_host["passed"] and isinstance(r_host.get("parsed"), dict)
 
     if h_ok and not p_ok:
         winner_side, decision, reason = "host", "gate_only_host", f"peer failed ({r_peer['error_count']} errs)"
