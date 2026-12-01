@@ -879,8 +879,16 @@ def localize_oia_ensemble(
         "winner": winner_side,
         "decision": decision,
         "reason": reason,
-        "host": {"passed": r_host["passed"], "error_count": r_host["error_count"], "elapsed_s": r_host["elapsed_s"], "repaired": r_host["repaired"]},
-        "peer": {"passed": r_peer["passed"], "error_count": r_peer["error_count"], "elapsed_s": r_peer["elapsed_s"], "repaired": r_peer["repaired"]},
+        "host": {
+            "passed": r_host["passed"], "error_count": r_host["error_count"],
+            "elapsed_s": r_host["elapsed_s"], "repaired": r_host["repaired"],
+            "errors": (r_host.get("errors") or [])[:5],
+        },
+        "peer": {
+            "passed": r_peer["passed"], "error_count": r_peer["error_count"],
+            "elapsed_s": r_peer["elapsed_s"], "repaired": r_peer["repaired"],
+            "errors": (r_peer.get("errors") or [])[:5],
+        },
     }
     return out
 
