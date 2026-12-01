@@ -28,7 +28,7 @@ Output ONLY one valid JSON object in crisp scholarly English (no markdown fences
 ```json
 {
   "meta": {
-    "title": "Concise exegetical title",
+    "title": "Concise idiomatic exegetical title (<=10 words; NEVER append verse references like ': Gen 3:16-21' or stiff academic jargon)",
     "principle": "One-sentence theological/structural principle grounded directly in the passage",
     "principle_type": "direct | abstracted",
     "sensitive": 0
@@ -41,12 +41,12 @@ Output ONLY one valid JSON object in crisp scholarly English (no markdown fences
     {"kind": "repeat", "point": "Objective textual phenomenon grounded in Hebrew/Greek or verse order.", "support": [{"b": 1, "c": 1, "v": 26}]}
   ],
   "layer_notes": {
-    "cues": "Single concise string summarizing discourse cues/shifts (MUST be a string, NOT a list)",
-    "seven": "Single concise string summarizing key actors/locations/time/structure (MUST be a string, NOT a list)",
-    "repeats": "Single concise string summarizing repeated Hebrew/Greek roots or motifs (MUST be a string, NOT a list)"
+    "cues": "One full analytical sentence showing how a discourse cue or speaker shift turns the passage (NEVER a bare list; MUST be a string)",
+    "seven": "One full analytical sentence noting which actors, places, or time markers are emphasized or conspicuously absent (NEVER a bare inventory; MUST be a string)",
+    "repeats": "One full analytical sentence explaining how a repeated Hebrew/Greek root anchors the passage's tension or arc (NEVER a comma-separated Strong's list; MUST be a string)"
   },
   "theses": [
-    {"claim": "Substantive exegetical claim anchored in original-language morphology or structure.", "support": [{"b": 1, "c": 1, "v": 26}, {"b": 1, "c": 1, "v": 27}]}
+    {"claim": "Substantive exegetical claim (provide 3-5 theses total, at least 2 responding to the 3 Mining Probes above) anchored in original-language morphology or structure.", "support": [{"b": 1, "c": 1, "v": 26}, {"b": 1, "c": 1, "v": 27}]}
   ],
   "answers": [
     {"question": "Exact verbatim question string from Section 6", "answer": "Text-grounded answer.", "support": [{"b": 1, "c": 1, "v": 26}]}
@@ -61,7 +61,7 @@ Output ONLY one valid JSON object in crisp scholarly English (no markdown fences
     }
   ],
   "applications": [
-    {"for_whom": "Believers / communities", "principle": "Transferable biblical principle", "question": "Open-ended reflective question ending with ?", "support": [{"b": 1, "c": 1, "v": 28}]}
+    {"for_whom": "Specific lived situation (e.g., 'Leaders exercising authority over people or resources' — NEVER generic 'Believers' or 'Communities')", "principle": "Transferable biblical principle", "question": "Searching personal question exposing a real inner tension ending with ? (avoid generic classroom prompts like 'How does this give us hope?')", "support": [{"b": 1, "c": 1, "v": 28}]}
   ],
   "allusion_notes": [
     {"ref": {"b": 19, "c": 8, "v": 5}, "note": "Verified cross-passage resonance citing only allowed coordinates."}
@@ -77,15 +77,18 @@ Output ONLY one valid JSON object in crisp scholarly English (no markdown fences
     }
   ],
   "glossary": [
-    {"orig": "בָּרָא", "strong": "H1254", "zh": "to create (exclusively divine creative action in Qal)"}
+    {"orig": "בָּרָא", "strong": "H1254", "zh": "to create (divine creative act)"}
   ]
 }
 ```
 
 Strict reminders:
-- `layer_notes.cues`, `layer_notes.seven`, `layer_notes.repeats` MUST be **non-empty strings** (NEVER arrays/objects).
+- `meta.title`: concise, idiomatic, <= 10 words; NEVER append chapter/verse numbers.
+- `layer_notes.cues`, `layer_notes.seven`, `layer_notes.repeats` MUST be **non-empty analytical sentences** (NEVER arrays/objects, NEVER bare comma-separated lists like `H430 (God), H776 (earth)`).
+- `theses` MUST contain **3–5 substantive exegetical claims** (not just 2).
 - `tensions` MUST contain **at least 2 items**, each with `"issue"` and `"positions"` (array of `>= 2` objects with `"tradition"`, `"reading"` >= 40 chars, and `"support"`).
-- `glossary` (4–12 curated key terms, max 14): MUST include EVERY pure single-word Greek/Hebrew token cited anywhere in prose; `glossary[].zh` stores the concise English gloss for `lang=en`.
+- `applications[].for_whom` MUST name a **concrete human situation/role** (NEVER generic `"Believers"`, `"Communities"`, or `"Believers / communities"`), and `question` must probe a real inner tension rather than classroom discussion clichés.
+- `glossary` (4–12 curated key terms, max 14): MUST include EVERY pure single-word Greek/Hebrew token cited anywhere in prose; `glossary[].zh` stores a concise 1–4 word contextual English gloss (NEVER paste multi-synonym dictionary dumps).
 - Always double-check `(b, c)` coordinates in `support`, keep `divergence_notes[].readings[].trans` as a JSON array (`["kjv"]`), and output ZERO Chinese characters or non-target gibberish.
 
 ## 4. Allowed Enum IDs
