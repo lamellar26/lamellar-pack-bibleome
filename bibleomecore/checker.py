@@ -644,7 +644,10 @@ def check_oia_json(
     # Soft lint: empty boilerplate layer_notes (records warning without hard bounce)
     if isinstance(ln, dict) and prof.empty_layer_patterns:
         for k in ("cues", "seven", "repeats"):
-            txt = (ln.get(k) or "").strip()
+            raw_v = ln.get(k)
+            if not isinstance(raw_v, str):
+                continue
+            txt = raw_v.strip()
             low = txt.lower()
             for pat in prof.empty_layer_patterns:
                 if pat in txt or pat in low:

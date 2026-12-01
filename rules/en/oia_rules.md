@@ -21,11 +21,72 @@
 2. **Anomaly / Silence Probe**: What detail feels counterintuitive or conspicuously silent? (e.g., Jesus sleeping on a cushion in a sinking boat; Israel answering "not a word" at Mt. Carmel).
 3. **Wordplay / Root-Chain Probe**: Check Section 3a (`polysemy_hints`) and 3b (`BibleML` signals) for one Strong's root shifting meaning or escalating across verses (e.g., `H1004` house/dynasty, `G4151` wind/Spirit, `G3173` great storm → great calm → great fear).
 
-## 3. Output Schema (Bibleome `prompt_ver 8`, 11 Top-Level Keys)
+## 3. Exact Output Schema (11 Top-Level Keys — Follow Key Types Strictly!)
 
-Output ONLY one valid JSON object in natural English (no surrounding commentary), with these 11 keys:
-- `meta`, `segments`, `observations`, `layer_notes`, `theses`, `answers`, `tensions`, `applications`, `allusion_notes`, `divergence_notes`, `glossary` (4–12 curated key terms + all prose-cited Greek/Hebrew tokens; max 14 base / 6 uncited; note: `glossary[].zh` stores the English gloss for `lang=en`).
-- Always double-check `(b, c)` coordinates in `support`, keep `divergence_notes[].readings[].trans` as a JSON array (`["kjv"]`), and avoid non-target-script gibberish.
+Output ONLY one valid JSON object in crisp scholarly English (no markdown fences, no surrounding commentary), matching this exact structure:
+
+```json
+{
+  "meta": {
+    "title": "Concise exegetical title",
+    "principle": "One-sentence theological/structural principle grounded directly in the passage",
+    "principle_type": "direct | abstracted",
+    "sensitive": 0
+  },
+  "segments": [
+    {"level": 1, "v_start": 24, "v_end": 27, "title": "Unit title", "basis": "speech", "why": "Why this boundary marks a structural shift"},
+    {"level": 1, "v_start": 28, "v_end": 31, "title": "Unit title", "basis": "topic", "why": "Continuous coverage from v_start to v_end without gaps or overlaps"}
+  ],
+  "observations": [
+    {"kind": "repeat", "point": "Objective textual phenomenon grounded in Hebrew/Greek or verse order.", "support": [{"b": 1, "c": 1, "v": 26}]}
+  ],
+  "layer_notes": {
+    "cues": "Single concise string summarizing discourse cues/shifts (MUST be a string, NOT a list)",
+    "seven": "Single concise string summarizing key actors/locations/time/structure (MUST be a string, NOT a list)",
+    "repeats": "Single concise string summarizing repeated Hebrew/Greek roots or motifs (MUST be a string, NOT a list)"
+  },
+  "theses": [
+    {"claim": "Substantive exegetical claim anchored in original-language morphology or structure.", "support": [{"b": 1, "c": 1, "v": 26}, {"b": 1, "c": 1, "v": 27}]}
+  ],
+  "answers": [
+    {"question": "Exact verbatim question string from Section 6", "answer": "Text-grounded answer.", "support": [{"b": 1, "c": 1, "v": 26}]}
+  ],
+  "tensions": [
+    {
+      "issue": "Genuine textual or theological tension rooted in Hebrew/Greek syntax or narrative silence",
+      "positions": [
+        {"tradition": "reformed", "reading": "Substantive >=40-char text-grounded reasoning for Tradition A without verdict language.", "support": [{"b": 1, "c": 1, "v": 26}]},
+        {"tradition": "critical", "reading": "Substantive >=40-char text-grounded reasoning for Tradition B without simplistic strawman dismissal.", "support": [{"b": 1, "c": 1, "v": 26}]}
+      ]
+    }
+  ],
+  "applications": [
+    {"for_whom": "Believers / communities", "principle": "Transferable biblical principle", "question": "Open-ended reflective question ending with ?", "support": [{"b": 1, "c": 1, "v": 28}]}
+  ],
+  "allusion_notes": [
+    {"ref": {"b": 19, "c": 8, "v": 5}, "note": "Verified cross-passage resonance citing only allowed coordinates."}
+  ],
+  "divergence_notes": [
+    {
+      "v": 26,
+      "readings": [
+        {"trans": ["web", "kjv"], "rendering": "exact phrase", "represents": "What lexical/syntactic choice this rendering reflects"},
+        {"trans": ["ylt"], "rendering": "exact phrase", "represents": "Competing rendering nuance"}
+      ],
+      "note": "Brief explanation of why translations diverge here"
+    }
+  ],
+  "glossary": [
+    {"orig": "בָּרָא", "strong": "H1254", "zh": "to create (exclusively divine creative action in Qal)"}
+  ]
+}
+```
+
+Strict reminders:
+- `layer_notes.cues`, `layer_notes.seven`, `layer_notes.repeats` MUST be **non-empty strings** (NEVER arrays/objects).
+- `tensions` MUST contain **at least 2 items**, each with `"issue"` and `"positions"` (array of `>= 2` objects with `"tradition"`, `"reading"` >= 40 chars, and `"support"`).
+- `glossary` (4–12 curated key terms, max 14): MUST include EVERY pure single-word Greek/Hebrew token cited anywhere in prose; `glossary[].zh` stores the concise English gloss for `lang=en`.
+- Always double-check `(b, c)` coordinates in `support`, keep `divergence_notes[].readings[].trans` as a JSON array (`["kjv"]`), and output ZERO Chinese characters or non-target gibberish.
 
 ## 4. Allowed Enum IDs
 
