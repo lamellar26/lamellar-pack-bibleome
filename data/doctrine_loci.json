@@ -1,0 +1,273 @@
+{
+  "version": "1.0",
+  "updated_at": "2026-12-01",
+  "policy": {
+    "bottom_up_only": true,
+    "multi_tradition_parallel": true,
+    "no_verdict_allowed": true,
+    "every_claim_requires_bcv": true,
+    "forbidden_fields": [
+      "conclusion",
+      "verdict",
+      "correct_answer",
+      "preferred_tradition",
+      "winning_position",
+      "official_stance"
+    ]
+  },
+  "traditions_vocab": [
+    "reformed",
+    "arminian",
+    "lutheran",
+    "catholic",
+    "orthodox",
+    "anabaptist",
+    "dispensational",
+    "covenant",
+    "pentecostal",
+    "patristic",
+    "jewish",
+    "critical",
+    "evangelical",
+    "new_perspective",
+    "wesleyan",
+    "other"
+  ],
+  "loci": [
+    {
+      "id": "bibliology",
+      "order": 1,
+      "name": {
+        "zh-HK": "聖經論",
+        "en": "Bibliology (Scripture & Revelation)"
+      },
+      "scope": {
+        "zh-HK": "默示性質、正典範圍、經文無誤與權威、聖經與教會傳統之關係、釋經原則。",
+        "en": "Nature of inspiration, canon boundaries, scriptural authority and reliability, Scripture and tradition, and hermeneutics."
+      },
+      "related_motifs": ["律法", "智慧與敬畏", "約"],
+      "keywords": {
+        "zh": ["默示", "正典", "無誤", "唯獨聖經", "傳統", "啟示", "預言", "律法書", "釋經"],
+        "en": ["inspiration", "canon", "inerrancy", "sola scriptura", "tradition", "revelation", "scripture", "hermeneutics"]
+      }
+    },
+    {
+      "id": "theology_proper",
+      "order": 2,
+      "name": {
+        "zh-HK": "神論",
+        "en": "Theology Proper (God, Trinity & Providence)"
+      },
+      "scope": {
+        "zh-HK": "上帝的獨一性與三位一體、屬性（不變性、全知、慈愛與公義）、創造與護理、主權與苦難問題。",
+        "en": "Divine unity and Trinity, divine attributes (immutability, omniscience, love, justice), creation, providence, sovereignty, and theodicy."
+      },
+      "related_motifs": ["憐憫慈愛", "聖殿與同在", "審判", "苦難與哀告", "智慧與敬畏"],
+      "keywords": {
+        "zh": ["三位一體", "三一", "主權", "護理", "創造", "不變", "後悔", "公義", "慈愛", "神義論", "全知", "剛硬"],
+        "en": ["trinity", "sovereignty", "providence", "creation", "immutability", "omniscience", "theodicy", "hardening", "divine attributes"]
+      }
+    },
+    {
+      "id": "anthropology",
+      "order": 3,
+      "name": {
+        "zh-HK": "人論",
+        "en": "Anthropology (Humanity, Image of God & Gender)"
+      },
+      "scope": {
+        "zh-HK": "上帝的形像、靈魂與身體構成、自由意志與受造責任、男女關係與家庭秩序。",
+        "en": "Image of God (Imago Dei), body-soul constitution, human freedom and moral agency, gender roles, and vocation."
+      },
+      "related_motifs": ["跟隨與呼召", "智慧與敬畏", "約"],
+      "keywords": {
+        "zh": ["形像", "樣式", "靈魂", "自由意志", "男女", "順服", "權柄", "婚姻", "受造"],
+        "en": ["image of god", "imago dei", "soul", "body", "free will", "human agency", "gender", "marriage", "complementarian", "egalitarian"]
+      }
+    },
+    {
+      "id": "hamartiology",
+      "order": 4,
+      "name": {
+        "zh-HK": "罪論",
+        "en": "Hamartiology (Sin, the Fall & Human Inability)"
+      },
+      "scope": {
+        "zh-HK": "墮落與原罪歸算、全人敗壞與殘存善意、肉體與律法的張力、罪的懲罰與群體影響。",
+        "en": "The Fall, original sin and imputation, total depravity vs. partial ability, flesh and law, and the consequences of sin."
+      },
+      "related_motifs": ["審判", "律法", "苦難與哀告"],
+      "keywords": {
+        "zh": ["原罪", "墮落", "敗壞", "歸算", "亞當", "肉體", "罪性", "無法自救", "審判"],
+        "en": ["original sin", "fall", "depravity", "imputation", "adam", "flesh", "inability", "guilt", "corruption"]
+      }
+    },
+    {
+      "id": "christology",
+      "order": 5,
+      "name": {
+        "zh-HK": "基督論",
+        "en": "Christology (Person & Work of Christ)"
+      },
+      "scope": {
+        "zh-HK": "道成肉身與神人二性、倒空論、童女生子、贖罪論模式（代罰、得勝、獻祭、挽回）、復活與升天。",
+        "en": "Incarnation and two natures, kenosis, virgin birth, atonement models (penal substitution, Christus Victor, sacrifice), resurrection, and ascension."
+      },
+      "related_motifs": ["羔羊救贖", "復活與盼望", "聖殿與同在", "國度"],
+      "keywords": {
+        "zh": ["道成肉身", "神人二性", "倒空", "虛己", "贖罪", "代罰", "挽回祭", "羔羊", "彌賽亞", "基督", "童女", "陰間"],
+        "en": ["incarnation", "hypostatic", "kenosis", "atonement", "substitution", "propitiation", "christus victor", "messiah", "virgin birth", "descent"]
+      }
+    },
+    {
+      "id": "soteriology",
+      "order": 6,
+      "name": {
+        "zh-HK": "救恩論",
+        "en": "Soteriology (Election, Justification, Sanctification & Perseverance)"
+      },
+      "scope": {
+        "zh-HK": "揀選與預定、恩典與人責、因信稱義與行為、律法與福音、成聖進程、聖徒堅忍與警告經文、救恩範圍。",
+        "en": "Election and predestination, grace and human responsibility, justification by faith and works, law and gospel, sanctification, perseverance and warning passages, and scope of salvation."
+      },
+      "related_motifs": ["信心", "羔羊救贖", "約", "律法", "憐憫慈愛", "跟隨與呼召"],
+      "keywords": {
+        "zh": ["揀選", "預定", "因信稱義", "稱義", "行為", "成聖", "一次得救", "堅忍", "失落救恩", "警告", "普遍救贖", "有限代贖", "律法", "福音", "恩典"],
+        "en": ["election", "predestination", "justification", "faith", "works", "sanctification", "perseverance", "apostasy", "warning", "limited atonement", "universalism", "law and gospel", "grace"]
+      }
+    },
+    {
+      "id": "pneumatology",
+      "order": 7,
+      "name": {
+        "zh-HK": "聖靈論",
+        "en": "Pneumatology (Person, Work & Gifts of the Holy Spirit)"
+      },
+      "scope": {
+        "zh-HK": "聖靈的位格與神性、重生與內住、聖靈的洗與充滿、屬靈恩賜的延續與終止、方言與先知預言。",
+        "en": "Person and deity of the Spirit, regeneration and indwelling, baptism in the Spirit, cessationism vs. continuationism, tongues, and prophecy."
+      },
+      "related_motifs": ["聖靈", "禱告與敬拜", "聖殿與同在"],
+      "keywords": {
+        "zh": ["聖靈", "靈洗", "恩賜", "方言", "終止論", "延續論", "先知講道", "內住", "印記", "充滿", "和子句"],
+        "en": ["holy spirit", "baptism in the spirit", "spiritual gifts", "tongues", "cessationism", "continuationism", "prophecy", "indwelling", "filioque"]
+      }
+    },
+    {
+      "id": "ecclesiology",
+      "order": 8,
+      "name": {
+        "zh-HK": "教會論",
+        "en": "Ecclesiology (Church, Israel, Offices & Church-State)"
+      },
+      "scope": {
+        "zh-HK": "教會與以色列的關係、使徒權柄與教會體制（主教／長老／會眾）、聖職按立與女性事奉、政教關係與非暴力倫理。",
+        "en": "Israel and the Church, apostolic authority and polity, church offices and women's ordination, church discipline, and church-state ethics."
+      },
+      "related_motifs": ["約", "國度", "禱告與敬拜", "跟隨與呼召"],
+      "keywords": {
+        "zh": ["教會", "以色列", "替代神學", "磐石", "彼得", "主教", "長老", "按立", "女性教導", "政教", "和平主義", "順服掌權"],
+        "en": ["church", "israel", "supersessionism", "peter", "rock", "bishop", "elder", "polity", "women in ministry", "church and state", "pacifism"]
+      }
+    },
+    {
+      "id": "sacraments",
+      "order": 9,
+      "name": {
+        "zh-HK": "聖禮論",
+        "en": "Sacraments & Ordinances (Baptism & Lord's Supper)"
+      },
+      "scope": {
+        "zh-HK": "洗禮的對象（嬰兒洗 vs 信而受洗）與效能（重生水洗 vs 聖約記號）、聖餐中基督的臨在（變質、合質、屬靈臨在、紀念）、安息日與主日。",
+        "en": "Subjects and efficacy of baptism (paedobaptism vs. credobaptism, baptismal regeneration), presence of Christ in the Eucharist, and Sabbath/Lord's Day."
+      },
+      "related_motifs": ["約", "禱告與敬拜", "聖殿與同在", "羔羊救贖"],
+      "keywords": {
+        "zh": ["洗禮", "嬰兒洗", "浸禮", "聖餐", "主餐", "變質", "合質", "臨在", "紀念", "安息日", "割禮"],
+        "en": ["baptism", "paedobaptism", "credobaptism", "eucharist", "lord's supper", "transubstantiation", "real presence", "memorial", "sabbath"]
+      }
+    },
+    {
+      "id": "eschatology",
+      "order": 10,
+      "name": {
+        "zh-HK": "末世論",
+        "en": "Eschatology (Kingdom, Millennium, Resurrection & Final Judgment)"
+      },
+      "scope": {
+        "zh-HK": "神的國度（已然未然）、千禧年觀（前／無／後千禧年）、被提與大災難、身體復活與居間狀態、永刑／靈魂滅絕／普救論、新天新地。",
+        "en": "Kingdom of God (already/not yet), millennium views (pre/a/postmillennialism), rapture and tribulation, resurrection and intermediate state, eternal conscious torment vs. conditional immortality, and new creation."
+      },
+      "related_motifs": ["國度", "復活與盼望", "審判", "聖殿與同在"],
+      "keywords": {
+        "zh": ["千禧年", "末世", "再來", "被提", "大災難", "永刑", "地獄", "滅絕論", "普救論", "復活", "新天新地", "已然未然", "七十個七"],
+        "en": ["millennium", "premillennial", "amillennial", "postmillennial", "rapture", "tribulation", "hell", "annihilationism", "conditional immortality", "resurrection", "new creation", "already not yet"]
+      }
+    }
+  ],
+  "tension_schema": {
+    "type": "object",
+    "required": [
+      "issue_id",
+      "locus",
+      "title",
+      "anchor_refs",
+      "counter_refs",
+      "involved_traditions",
+      "neutral_framing"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "issue_id": {"type": "string", "pattern": "^[a-z][a-z0-9_]{2,60}$"},
+      "locus": {"type": "string"},
+      "secondary_loci": {"type": "array", "items": {"type": "string"}},
+      "title": {
+        "type": "object",
+        "required": ["zh-HK", "en"],
+        "additionalProperties": false,
+        "properties": {"zh-HK": {"type": "string"}, "en": {"type": "string"}}
+      },
+      "anchor_refs": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "required": ["b", "c", "v"],
+          "additionalProperties": false,
+          "properties": {
+            "b": {"type": "integer", "minimum": 1, "maximum": 66},
+            "c": {"type": "integer", "minimum": 1},
+            "v": {"type": "integer", "minimum": 1},
+            "v_end": {"type": "integer", "minimum": 1}
+          }
+        }
+      },
+      "counter_refs": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "object",
+          "required": ["b", "c", "v"],
+          "additionalProperties": false,
+          "properties": {
+            "b": {"type": "integer", "minimum": 1, "maximum": 66},
+            "c": {"type": "integer", "minimum": 1},
+            "v": {"type": "integer", "minimum": 1},
+            "v_end": {"type": "integer", "minimum": 1}
+          }
+        }
+      },
+      "involved_traditions": {
+        "type": "array",
+        "minItems": 2,
+        "items": {"type": "string"}
+      },
+      "neutral_framing": {
+        "type": "object",
+        "required": ["zh-HK", "en"],
+        "additionalProperties": false,
+        "properties": {"zh-HK": {"type": "string"}, "en": {"type": "string"}}
+      }
+    }
+  }
+}

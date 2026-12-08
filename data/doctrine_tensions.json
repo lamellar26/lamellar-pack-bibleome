@@ -1,0 +1,979 @@
+{
+  "version": "1.0",
+  "updated_at": "2026-12-01",
+  "policy": "Neutral historical-exegetical battleground index only. Zero verdicts, zero preferred traditions, every anchor/counter ref verified against 66-book Bible coordinates.",
+  "issues": [
+    {
+      "issue_id": "bib_inspiration_and_inerrancy",
+      "locus": "bibliology",
+      "secondary_loci": ["theology_proper"],
+      "title": {
+        "zh-HK": "聖經默示的性質與無誤範圍",
+        "en": "Nature of Biblical Inspiration and Scope of Inerrancy"
+      },
+      "anchor_refs": [
+        {"b": 55, "c": 3, "v": 16, "v_end": 17},
+        {"b": 61, "c": 1, "v": 20, "v_end": 21}
+      ],
+      "counter_refs": [
+        {"b": 42, "c": 1, "v": 1, "v_end": 4},
+        {"b": 46, "c": 7, "v": 10, "v_end": 12}
+      ],
+      "involved_traditions": ["evangelical", "reformed", "lutheran", "catholic", "orthodox", "critical"],
+      "neutral_framing": {
+        "zh-HK": "「神所默示」如何與人類作者的歷史處境、語體差異和編纂過程並行？無誤性涵蓋一切歷史與自然敘述，抑或集中於救恩與信仰實踐的真理？",
+        "en": "How does divine inspiration concur with human authorship, literary conventions, and editorial processes—and does scriptural reliability extend to every historical/phenomenal detail or center on salvific and doctrinal truth?"
+      }
+    },
+    {
+      "issue_id": "bib_scripture_and_tradition",
+      "locus": "bibliology",
+      "secondary_loci": ["ecclesiology"],
+      "title": {
+        "zh-HK": "唯獨聖經與使徒傳統的權威關係",
+        "en": "Sola Scriptura vs. Scripture and Apostolic Tradition"
+      },
+      "anchor_refs": [
+        {"b": 53, "c": 2, "v": 15},
+        {"b": 55, "c": 3, "v": 15, "v_end": 17}
+      ],
+      "counter_refs": [
+        {"b": 41, "c": 7, "v": 6, "v_end": 13},
+        {"b": 54, "c": 3, "v": 15}
+      ],
+      "involved_traditions": ["reformed", "lutheran", "catholic", "orthodox", "evangelical", "patristic"],
+      "neutral_framing": {
+        "zh-HK": "保羅囑咐「堅守所受的口傳與書信教訓」與教會作為「真理的柱石和根基」，應如何與聖經的終極規範權威（唯獨聖經）協調？",
+        "en": "How should Paul's call to hold fast to oral and written traditions and the church's role as pillar of truth be related to Scripture as the sole infallible rule of faith?"
+      }
+    },
+    {
+      "issue_id": "bib_ot_law_continuity_in_nt",
+      "locus": "bibliology",
+      "secondary_loci": ["soteriology", "ecclesiology"],
+      "title": {
+        "zh-HK": "舊約律法在新約中的延續與成全",
+        "en": "Continuity and Fulfillment of the Mosaic Law in the New Covenant"
+      },
+      "anchor_refs": [
+        {"b": 40, "c": 5, "v": 17, "v_end": 20},
+        {"b": 2, "c": 20, "v": 1, "v_end": 17}
+      ],
+      "counter_refs": [
+        {"b": 45, "c": 10, "v": 4},
+        {"b": 48, "c": 3, "v": 23, "v_end": 25},
+        {"b": 58, "c": 8, "v": 13}
+      ],
+      "involved_traditions": ["covenant", "reformed", "lutheran", "dispensational", "anabaptist", "jewish", "new_perspective"],
+      "neutral_framing": {
+        "zh-HK": "耶穌宣告「不是要廢掉律法乃是要成全」與保羅說「律法的總結就是基督」，究竟意味律法三分法（道德／禮儀／民事）延續、整全摩西之約終結、抑或以基督的律法重塑？",
+        "en": "How do Jesus's fulfillment of the Law and Paul's statement that Christ is the telos of the Law relate—through a threefold division of the law, supersession by a new covenant economy, or law-gospel dialectic?"
+      }
+    },
+    {
+      "issue_id": "theo_creation_days_genesis1",
+      "locus": "theology_proper",
+      "secondary_loci": ["bibliology", "anthropology"],
+      "title": {
+        "zh-HK": "創世記第一章「日（yôm）」的文體與時間長度",
+        "en": "Genre and Duration of the Creation Days (yôm) in Genesis 1"
+      },
+      "anchor_refs": [
+        {"b": 1, "c": 1, "v": 1, "v_end": 5},
+        {"b": 1, "c": 2, "v": 1, "v_end": 4}
+      ],
+      "counter_refs": [
+        {"b": 2, "c": 20, "v": 8, "v_end": 11},
+        {"b": 19, "c": 90, "v": 4},
+        {"b": 61, "c": 3, "v": 8}
+      ],
+      "involved_traditions": ["evangelical", "reformed", "patristic", "catholic", "jewish", "critical"],
+      "neutral_framing": {
+        "zh-HK": "創世記 1 章的六日結構是字面 24 小時歷史記敘、類比／框架文學結構（Framework）、長日漸進創造，抑或古代近東聖殿啟用神學？",
+        "en": "Should the six-day structure of Genesis 1 be read as literal 24-hour days, a literary framework, day-age epochs, or an ancient Near Eastern cosmic-temple inauguration narrative?"
+      }
+    },
+    {
+      "issue_id": "theo_divine_immutability_and_repentance",
+      "locus": "theology_proper",
+      "secondary_loci": ["soteriology"],
+      "title": {
+        "zh-HK": "上帝的不變性與經文中的「神後悔／轉意」",
+        "en": "Divine Immutability and Passages Where God Relents (nāḥam)"
+      },
+      "anchor_refs": [
+        {"b": 1, "c": 6, "v": 6, "v_end": 7},
+        {"b": 2, "c": 32, "v": 11, "v_end": 14},
+        {"b": 32, "c": 3, "v": 10}
+      ],
+      "counter_refs": [
+        {"b": 4, "c": 23, "v": 19},
+        {"b": 9, "c": 15, "v": 29},
+        {"b": 39, "c": 3, "v": 6}
+      ],
+      "involved_traditions": ["reformed", "catholic", "orthodox", "arminian", "wesleyan", "jewish"],
+      "neutral_framing": {
+        "zh-HK": "經文一面斷言神「絕不後悔、永不改變」，一面又記載神因摩西代求或尼尼微悔改而「後悔／轉意」——這屬於擬人修辭（神在永恆旨意內的回應），抑或神在時間關係中的真實動態回應？",
+        "en": "How do traditions reconcile texts affirming God does not change or relent with narratives where God relents after intercession or repentance—via anthropomorphic accommodation or genuine relational responsiveness?"
+      }
+    },
+    {
+      "issue_id": "theo_hardening_of_pharaohs_heart",
+      "locus": "theology_proper",
+      "secondary_loci": ["soteriology", "anthropology"],
+      "title": {
+        "zh-HK": "法老心剛硬：神的主權定旨與人的主動硬心",
+        "en": "Hardening of Pharaoh's Heart: Divine Sovereignty vs. Human Self-Hardening"
+      },
+      "anchor_refs": [
+        {"b": 2, "c": 4, "v": 21},
+        {"b": 2, "c": 7, "v": 3},
+        {"b": 2, "c": 9, "v": 12}
+      ],
+      "counter_refs": [
+        {"b": 2, "c": 8, "v": 15},
+        {"b": 2, "c": 8, "v": 32},
+        {"b": 45, "c": 9, "v": 17, "v_end": 18}
+      ],
+      "involved_traditions": ["reformed", "arminian", "lutheran", "patristic", "jewish", "catholic"],
+      "neutral_framing": {
+        "zh-HK": "出埃及記交替使用「神使法老心剛硬」與「法老自己硬著心」，神使之剛硬是司法性的任憑與審判確認，抑或主權性的預定行動？",
+        "en": "Given Exodus's alternation between God hardening Pharaoh's heart and Pharaoh hardening his own heart, is divine hardening judicial ratification of prior rebellion or sovereign predetermination?"
+      }
+    },
+    {
+      "issue_id": "theo_trinity_ot_plurality_and_shema",
+      "locus": "theology_proper",
+      "secondary_loci": ["christology"],
+      "title": {
+        "zh-HK": "舊約獨一神論（示瑪）與複數語式／耶和華使者",
+        "en": "OT Monotheism (Shema) and Plural Language / Angel of the LORD"
+      },
+      "anchor_refs": [
+        {"b": 1, "c": 1, "v": 26},
+        {"b": 2, "c": 3, "v": 2, "v_end": 6},
+        {"b": 5, "c": 6, "v": 4}
+      ],
+      "counter_refs": [
+        {"b": 43, "c": 1, "v": 1, "v_end": 3},
+        {"b": 46, "c": 8, "v": 6},
+        {"b": 40, "c": 28, "v": 19}
+      ],
+      "involved_traditions": ["patristic", "orthodox", "catholic", "reformed", "jewish", "critical"],
+      "neutral_framing": {
+        "zh-HK": "創 1:26「我們」及耶和華使者顯現，應如何對讀申 6:4 獨一神宣告：天庭議會／尊稱複數、猶太獨一神論，抑或新約三一啟示的漸進伏筆？",
+        "en": "How should Genesis 1:26 ('let us') and the Angel of the LORD be read alongside Deuteronomy 6:4—as divine council/majestic plural in strict Jewish monotheism, or progressive foreshadowing of Trinitarian revelation?"
+      }
+    },
+    {
+      "issue_id": "theo_sovereignty_and_problem_of_evil",
+      "locus": "theology_proper",
+      "secondary_loci": ["hamartiology", "eschatology"],
+      "title": {
+        "zh-HK": "上帝主權與苦難／惡的起源（約伯記與以賽亞書）",
+        "en": "Divine Sovereignty and the Problem of Evil and Innocent Suffering"
+      },
+      "anchor_refs": [
+        {"b": 18, "c": 1, "v": 6, "v_end": 12},
+        {"b": 23, "c": 45, "v": 7},
+        {"b": 1, "c": 50, "v": 20}
+      ],
+      "counter_refs": [
+        {"b": 59, "c": 1, "v": 13},
+        {"b": 62, "c": 1, "v": 5},
+        {"b": 45, "c": 8, "v": 28}
+      ],
+      "involved_traditions": ["reformed", "arminian", "orthodox", "catholic", "jewish", "evangelical"],
+      "neutral_framing": {
+        "zh-HK": "當經文既宣告神掌管災禍並使惡意轉為善，又宣告神絕不試探人且毫無黑暗，不同傳統如何區分神的定旨、許可（permissive will）與受造自由？",
+        "en": "Holding together divine governance over calamity and God's moral purity, how do traditions distinguish sovereign decree, permissive will, and creaturely free agency?"
+      }
+    },
+    {
+      "issue_id": "anth_imago_dei_nature",
+      "locus": "anthropology",
+      "secondary_loci": ["theology_proper", "christology"],
+      "title": {
+        "zh-HK": "「上帝的形像（Imago Dei）」的本質與墮落後狀態",
+        "en": "Meaning of the Image of God (Imago Dei) and Effect of the Fall"
+      },
+      "anchor_refs": [
+        {"b": 1, "c": 1, "v": 26, "v_end": 28},
+        {"b": 1, "c": 9, "v": 6}
+      ],
+      "counter_refs": [
+        {"b": 47, "c": 4, "v": 4},
+        {"b": 51, "c": 3, "v": 10},
+        {"b": 59, "c": 3, "v": 9}
+      ],
+      "involved_traditions": ["reformed", "lutheran", "catholic", "orthodox", "jewish", "evangelical"],
+      "neutral_framing": {
+        "zh-HK": "「形像與樣式」是實體理性能力、治理代表職分（功能論）、位格關係，抑或如教父與東正教區分「受造形像」與「邁向樣式（成神論）」？",
+        "en": "Is the Imago Dei primarily structural/rational, functional/royal dominion, relational, or a distinction between given image and dynamic likeness (theosis)?"
+      }
+    },
+    {
+      "issue_id": "anth_body_soul_constitution",
+      "locus": "anthropology",
+      "secondary_loci": ["eschatology"],
+      "title": {
+        "zh-HK": "人的構成：二元論、三元論與整全合一論",
+        "en": "Human Constitution: Dichotomy, Trichotomy, and Holistic Monism"
+      },
+      "anchor_refs": [
+        {"b": 1, "c": 2, "v": 7},
+        {"b": 52, "c": 5, "v": 23},
+        {"b": 58, "c": 4, "v": 12}
+      ],
+      "counter_refs": [
+        {"b": 40, "c": 10, "v": 28},
+        {"b": 47, "c": 5, "v": 6, "v_end": 8}
+      ],
+      "involved_traditions": ["reformed", "catholic", "orthodox", "evangelical", "jewish", "critical"],
+      "neutral_framing": {
+        "zh-HK": "聖經談及「靈、魂、體」與「活人（nephesh）」，是指本體上的三元或二元可分實體，抑或希伯來式整全人觀的不同側面？",
+        "en": "Do biblical references to spirit, soul, and body imply ontological trichotomy/dichotomy or multifaceted Hebrew holistic anthropology?"
+      }
+    },
+    {
+      "issue_id": "anth_gender_roles_headship_and_ministry",
+      "locus": "anthropology",
+      "secondary_loci": ["ecclesiology"],
+      "title": {
+        "zh-HK": "男女受造平等與家庭／教會中的角色秩序",
+        "en": "Gender Equality, Headship, and Women's Teaching Role in Church"
+      },
+      "anchor_refs": [
+        {"b": 1, "c": 2, "v": 18, "v_end": 24},
+        {"b": 49, "c": 5, "v": 21, "v_end": 33},
+        {"b": 54, "c": 2, "v": 11, "v_end": 15}
+      ],
+      "counter_refs": [
+        {"b": 48, "c": 3, "v": 28},
+        {"b": 46, "c": 11, "v": 3, "v_end": 5},
+        {"b": 45, "c": 16, "v": 1, "v_end": 7}
+      ],
+      "involved_traditions": ["reformed", "evangelical", "catholic", "orthodox", "wesleyan", "pentecostal", "anabaptist"],
+      "neutral_framing": {
+        "zh-HK": "提前 2 章與弗 5 章對次序的論述，是基於創造次序的普世互補原則（Complementarianism），抑或針對當時以弗所特定異端處境、需以加 3:28 與非比／猶尼亞等女同工例證平衡的平權原則（Egalitarianism）？",
+        "en": "Are 1 Timothy 2 and Ephesians 5 rooted in universal creation-order complementarity, or situated responses to local conditions read alongside Galatians 3:28 and female coworkers in Romans 16?"
+      }
+    },
+    {
+      "issue_id": "ham_original_sin_and_adam_imputation",
+      "locus": "hamartiology",
+      "secondary_loci": ["soteriology", "anthropology"],
+      "title": {
+        "zh-HK": "亞當的墮落與原罪歸算：罪責抑或必死傾向",
+        "en": "Original Sin and Adam's Fall: Inherited Guilt vs. Ancestral Mortality"
+      },
+      "anchor_refs": [
+        {"b": 1, "c": 3, "v": 1, "v_end": 19},
+        {"b": 45, "c": 5, "v": 12, "v_end": 19}
+      ],
+      "counter_refs": [
+        {"b": 26, "c": 18, "v": 20},
+        {"b": 19, "c": 51, "v": 5}
+      ],
+      "involved_traditions": ["reformed", "lutheran", "catholic", "orthodox", "arminian", "jewish", "patristic"],
+      "neutral_framing": {
+        "zh-HK": "羅 5:12「因為眾人都犯了罪」是否意味亞當的罪責直接歸算給全人類（西方奧古斯丁／改革宗／天主教傳統），抑或人類繼承了必死的腐朽處境並因各自犯罪承擔罪責（東正教「祖罪」與猶太傳統）？",
+        "en": "Does Romans 5:12 teach inherited guilt imputed from Adam (Western Augustinian/Reformed/Catholic), or inherited mortality and corruption within which each person incurs personal guilt (Eastern ancestral sin / Jewish readings)?"
+      }
+    },
+    {
+      "issue_id": "ham_total_depravity_vs_prevenient_grace",
+      "locus": "hamartiology",
+      "secondary_loci": ["soteriology"],
+      "title": {
+        "zh-HK": "全然敗壞無能自救與先行恩典／自由回應",
+        "en": "Total Inability vs. Prevenient Grace and Libertarian Response"
+      },
+      "anchor_refs": [
+        {"b": 45, "c": 3, "v": 10, "v_end": 18},
+        {"b": 49, "c": 2, "v": 1, "v_end": 5},
+        {"b": 43, "c": 6, "v": 44}
+      ],
+      "counter_refs": [
+        {"b": 5, "c": 30, "v": 19},
+        {"b": 43, "c": 1, "v": 9},
+        {"b": 43, "c": 12, "v": 32}
+      ],
+      "involved_traditions": ["reformed", "lutheran", "arminian", "wesleyan", "catholic", "orthodox"],
+      "neutral_framing": {
+        "zh-HK": "罪人「死在過犯罪惡之中」是否代表若非不可抗拒的重生恩典，人無法產生回應信心？抑或神藉普遍「先行恩典」恢復人可選擇接受或抗拒的能力？",
+        "en": "Does being 'dead in trespasses' entail total inability requiring monergistic regeneration prior to faith, or does universal prevenient grace restore genuine capacity to accept or resist?"
+      }
+    },
+    {
+      "issue_id": "ham_romans7_wretched_man_identity",
+      "locus": "hamartiology",
+      "secondary_loci": ["soteriology", "pneumatology"],
+      "title": {
+        "zh-HK": "羅馬書第七章「我真是苦啊」的說話者身分",
+        "en": "Identity of the 'I' in Romans 7:14–25 (Regenerate vs. Unregenerate)"
+      },
+      "anchor_refs": [
+        {"b": 45, "c": 7, "v": 14, "v_end": 25}
+      ],
+      "counter_refs": [
+        {"b": 45, "c": 6, "v": 6, "v_end": 14},
+        {"b": 45, "c": 8, "v": 1, "v_end": 4},
+        {"b": 48, "c": 5, "v": 17}
+      ],
+      "involved_traditions": ["reformed", "lutheran", "wesleyan", "arminian", "patristic", "new_perspective", "evangelical"],
+      "neutral_framing": {
+        "zh-HK": "羅 7:14–25 描寫的是成熟信徒今生持續的肉體與聖靈掙扎（如奧古斯丁、路德、改革宗），抑或人在律法下尚未得聖靈釋放的困境（如早期希臘教父、衛斯理、許多現代註釋家）？",
+        "en": "Does Romans 7:14–25 portray the normal ongoing struggle of the regenerate believer, or life under the Mosaic Law apart from the liberating Spirit of Romans 8?"
+      }
+    },
+    {
+      "issue_id": "chr_incarnation_and_kenosis_phil2",
+      "locus": "christology",
+      "secondary_loci": ["theology_proper"],
+      "title": {
+        "zh-HK": "腓立比書第二章「反倒虛己（kenosis）」的含義",
+        "en": "Meaning of Christ's Self-Emptying (Kenosis) in Philippians 2:6–8"
+      },
+      "anchor_refs": [
+        {"b": 50, "c": 2, "v": 5, "v_end": 11}
+      ],
+      "counter_refs": [
+        {"b": 43, "c": 1, "v": 1, "v_end": 14},
+        {"b": 51, "c": 2, "v": 9},
+        {"b": 41, "c": 13, "v": 32}
+      ],
+      "involved_traditions": ["patristic", "orthodox", "catholic", "reformed", "lutheran", "evangelical"],
+      "neutral_framing": {
+        "zh-HK": "基督「虛己」是指不減損神性而加上僕人樣式並自願隱藏／不使用部分神性特權，抑或道成肉身期間暫時放下部分非道德神性屬性（如全知、無所不在）？",
+        "en": "Does Christ's kenosis mean emptying by addition (veiling glory while retaining full divine attributes) or temporary functional/ontological divestment of certain attributes during the incarnation?"
+      }
+    },
+    {
+      "issue_id": "chr_isaiah7_almah_and_virgin_birth",
+      "locus": "christology",
+      "secondary_loci": ["bibliology"],
+      "title": {
+        "zh-HK": "以賽亞書 7:14「童女／年輕女子（ʿalmāh）」與馬太引用",
+        "en": "Isaiah 7:14 ('ʿalmāh') and Matthew 1:23 Virgin Birth Fulfillment"
+      },
+      "anchor_refs": [
+        {"b": 23, "c": 7, "v": 14},
+        {"b": 40, "c": 1, "v": 22, "v_end": 23}
+      ],
+      "counter_refs": [
+        {"b": 23, "c": 8, "v": 3, "v_end": 4},
+        {"b": 42, "c": 1, "v": 34, "v_end": 35}
+      ],
+      "involved_traditions": ["evangelical", "reformed", "catholic", "orthodox", "jewish", "critical"],
+      "neutral_framing": {
+        "zh-HK": "賽 7:14 希伯來詞 ʿalmāh 在亞哈斯時代的即時兆頭意義，與七十士譯本 parthenos 及馬太福音宣稱的童女生子終極應驗之間，是雙重應驗、預表升華，抑或完全不同的語境？",
+        "en": "How does the historical sign of ʿalmāh in Ahaz's day relate to the Septuagint's parthenos and Matthew's virgin-birth fulfillment—via direct prophecy, typological double fulfillment, or divergent textual horizons?"
+      }
+    },
+    {
+      "issue_id": "chr_atonement_models_and_isa53",
+      "locus": "christology",
+      "secondary_loci": ["soteriology", "theology_proper"],
+      "title": {
+        "zh-HK": "贖罪論核心模式：刑罰替代、基督得勝抑或盟約挽回",
+        "en": "Models of the Atonement: Penal Substitution, Christus Victor, and Recapitulation"
+      },
+      "anchor_refs": [
+        {"b": 23, "c": 53, "v": 4, "v_end": 12},
+        {"b": 45, "c": 3, "v": 23, "v_end": 26},
+        {"b": 47, "c": 5, "v": 21}
+      ],
+      "counter_refs": [
+        {"b": 51, "c": 2, "v": 14, "v_end": 15},
+        {"b": 58, "c": 2, "v": 14, "v_end": 17},
+        {"b": 3, "c": 16, "v": 15, "v_end": 22}
+      ],
+      "involved_traditions": ["reformed", "lutheran", "evangelical", "orthodox", "catholic", "anabaptist", "patristic"],
+      "neutral_framing": {
+        "zh-HK": "十字架救贖最核心的機制是刑罰替代與平息神怒（hilastērion 挽回祭）、戰勝罪惡與死亡權勢（Christus Victor）、補贖恩功，抑或多重聖經隱喻互補？",
+        "en": "Which biblical metaphor is central to the cross—penal substitution (propitiation), Christus Victor over death and powers, meritorious satisfaction, or a mosaic of complementary models?"
+      }
+    },
+    {
+      "issue_id": "chr_firstborn_of_creation_col1",
+      "locus": "christology",
+      "secondary_loci": ["theology_proper"],
+      "title": {
+        "zh-HK": "歌羅西書 1:15「首生的」與基督的永恆神性",
+        "en": "Meaning of 'Firstborn of All Creation' (prōtotokos) in Colossians 1:15"
+      },
+      "anchor_refs": [
+        {"b": 51, "c": 1, "v": 15, "v_end": 17}
+      ],
+      "counter_refs": [
+        {"b": 19, "c": 89, "v": 27},
+        {"b": 43, "c": 1, "v": 1, "v_end": 3},
+        {"b": 20, "c": 8, "v": 22}
+      ],
+      "involved_traditions": ["patristic", "orthodox", "catholic", "reformed", "evangelical", "critical"],
+      "neutral_framing": {
+        "zh-HK": "西 1:15「在一切被造的以先／首生的」是參照詩 89:27 表示至高主權與繼承地位，抑或呼應智慧文學（箴 8:22）的創造仲介角色？",
+        "en": "Does prōtotokos in Colossians 1:15 denote royal supremacy and heirship over creation (cf. Ps 89:27) or Wisdom-tradition mediation in creation (cf. Prov 8:22)?"
+      }
+    },
+    {
+      "issue_id": "chr_descent_to_spirits_in_prison",
+      "locus": "christology",
+      "secondary_loci": ["eschatology"],
+      "title": {
+        "zh-HK": "彼得前書 3:18–20 基督「向監獄裡的靈傳道」",
+        "en": "Christ Proclaiming to the 'Spirits in Prison' (1 Peter 3:18–20)"
+      },
+      "anchor_refs": [
+        {"b": 60, "c": 3, "v": 18, "v_end": 20}
+      ],
+      "counter_refs": [
+        {"b": 60, "c": 4, "v": 6},
+        {"b": 49, "c": 4, "v": 8, "v_end": 10},
+        {"b": 1, "c": 6, "v": 1, "v_end": 4}
+      ],
+      "involved_traditions": ["orthodox", "catholic", "lutheran", "reformed", "patristic", "evangelical"],
+      "neutral_framing": {
+        "zh-HK": "這段是指基督死後降入陰間釋放舊約聖徒（Harrowing of Hell）、向墮落天使宣告得勝、死後福音機會，抑或基督昔日藉聖靈透過挪亞傳道？",
+        "en": "Does 1 Peter 3:18–20 depict Christ's descent into Hades to liberate OT saints, a triumphal proclamation to fallen spirits, post-mortem evangelism, or Christ preaching via Noah in the Spirit?"
+      }
+    },
+    {
+      "issue_id": "sot_election_and_human_responsibility",
+      "locus": "soteriology",
+      "secondary_loci": ["theology_proper"],
+      "title": {
+        "zh-HK": "揀選與預定：無條件揀選、預知信心抑或群體揀選",
+        "en": "Election and Predestination: Unconditional, Foreseen Faith, or Corporate"
+      },
+      "anchor_refs": [
+        {"b": 45, "c": 8, "v": 28, "v_end": 30},
+        {"b": 45, "c": 9, "v": 6, "v_end": 24},
+        {"b": 49, "c": 1, "v": 3, "v_end": 11}
+      ],
+      "counter_refs": [
+        {"b": 54, "c": 2, "v": 3, "v_end": 4},
+        {"b": 61, "c": 3, "v": 9},
+        {"b": 45, "c": 10, "v": 9, "v_end": 13}
+      ],
+      "involved_traditions": ["reformed", "arminian", "lutheran", "catholic", "wesleyan", "evangelical", "new_perspective"],
+      "neutral_framing": {
+        "zh-HK": "羅馬書 9 章與弗 1 章的揀選，是指針對個人的無條件永恆預定（含單重或雙重預定）、神預知人的信心回應、抑或指向在基督裡的救贖歷史群體／職分揀選？",
+        "en": "Does election in Romans 9 and Ephesians 1 refer to unconditional individual predestination, conditional election based on foreseen faith, or corporate/vocational election in Christ?"
+      }
+    },
+    {
+      "issue_id": "sot_extent_of_atonement",
+      "locus": "soteriology",
+      "secondary_loci": ["christology"],
+      "title": {
+        "zh-HK": "贖罪的範圍：有限代贖（特定救贖）抑或普世贖罪",
+        "en": "Extent of the Atonement: Definite/Limited vs. Unlimited Atonement"
+      },
+      "anchor_refs": [
+        {"b": 43, "c": 10, "v": 11, "v_end": 15},
+        {"b": 49, "c": 5, "v": 25},
+        {"b": 62, "c": 2, "v": 2}
+      ],
+      "counter_refs": [
+        {"b": 43, "c": 3, "v": 16},
+        {"b": 54, "c": 2, "v": 6},
+        {"b": 54, "c": 4, "v": 10}
+      ],
+      "involved_traditions": ["reformed", "arminian", "lutheran", "catholic", "wesleyan", "evangelical"],
+      "neutral_framing": {
+        "zh-HK": "基督在十架上是專為選民（羊群／教會）成就必然生效的代贖，抑或為全人類成就普世充足的贖罪並按信心生效？",
+        "en": "Did Christ die with the specific intent to secure salvation solely for the elect (definite atonement), or to provide an unlimited atonement for all humanity applied through faith?"
+      }
+    },
+    {
+      "issue_id": "sot_justification_faith_and_works",
+      "locus": "soteriology",
+      "secondary_loci": ["bibliology"],
+      "title": {
+        "zh-HK": "因信稱義與行為：保羅（羅 3–4）與雅各（雅 2）之張力",
+        "en": "Justification by Faith vs. Works: Paul (Rom 3–4) and James (Jas 2)"
+      },
+      "anchor_refs": [
+        {"b": 45, "c": 3, "v": 21, "v_end": 28},
+        {"b": 45, "c": 4, "v": 1, "v_end": 5},
+        {"b": 59, "c": 2, "v": 14, "v_end": 26}
+      ],
+      "counter_refs": [
+        {"b": 48, "c": 2, "v": 15, "v_end": 16},
+        {"b": 1, "c": 15, "v": 6},
+        {"b": 49, "c": 2, "v": 8, "v_end": 10}
+      ],
+      "involved_traditions": ["reformed", "lutheran", "catholic", "orthodox", "new_perspective", "evangelical", "wesleyan"],
+      "neutral_framing": {
+        "zh-HK": "稱義是唯獨因信在法庭上一次宣告算為義（行為只是果子／明證）、包含內在真實成義的漸進過程（天主教／東正教），抑或保羅批判的是「律法界線記號」（新保羅觀）？",
+        "en": "Is justification strictly a forensic declaration by faith alone evidenced by works, a transformative process involving faith working through love (Catholic/Orthodox), or covenant membership beyond ethnic boundary markers (New Perspective)?"
+      }
+    },
+    {
+      "issue_id": "sot_perseverance_vs_apostasy_warnings",
+      "locus": "soteriology",
+      "secondary_loci": ["pneumatology"],
+      "title": {
+        "zh-HK": "聖徒堅忍（一次得救永遠得救）與希伯來書警告經文",
+        "en": "Perseverance of the Saints vs. Warning Passages (Hebrews 6 & 10)"
+      },
+      "anchor_refs": [
+        {"b": 58, "c": 6, "v": 4, "v_end": 8},
+        {"b": 58, "c": 10, "v": 26, "v_end": 31}
+      ],
+      "counter_refs": [
+        {"b": 43, "c": 10, "v": 27, "v_end": 29},
+        {"b": 45, "c": 8, "v": 38, "v_end": 39},
+        {"b": 50, "c": 1, "v": 6}
+      ],
+      "involved_traditions": ["reformed", "arminian", "wesleyan", "lutheran", "catholic", "evangelical"],
+      "neutral_framing": {
+        "zh-HK": "希伯來書 6 章與 10 章的嚴厲警告，是針對未真重生的名義信徒、神用來保守真選民堅持到底的真實工具、失去賞賜而非救恩，抑或證明真信徒仍可能因主動背道而失落救恩？",
+        "en": "Do Hebrews 6 and 10 warn non-regenerate professors, function as real means God uses to keep the elect persevering, threaten loss of reward, or demonstrate that true believers can commit apostasy?"
+      }
+    },
+    {
+      "issue_id": "sot_sanctification_and_perfection",
+      "locus": "soteriology",
+      "secondary_loci": ["pneumatology", "hamartiology"],
+      "title": {
+        "zh-HK": "成聖的路徑：終生爭戰、完全成聖抑或成神論（Theosis）",
+        "en": "Nature of Sanctification: Lifelong Struggle, Entire Sanctification, or Theosis"
+      },
+      "anchor_refs": [
+        {"b": 62, "c": 3, "v": 6, "v_end": 9},
+        {"b": 40, "c": 5, "v": 48},
+        {"b": 61, "c": 1, "v": 4}
+      ],
+      "counter_refs": [
+        {"b": 62, "c": 1, "v": 8, "v_end": 10},
+        {"b": 50, "c": 3, "v": 12, "v_end": 14},
+        {"b": 48, "c": 5, "v": 16, "v_end": 17}
+      ],
+      "involved_traditions": ["wesleyan", "reformed", "lutheran", "orthodox", "catholic", "evangelical"],
+      "neutral_framing": {
+        "zh-HK": "約壹一面說「凡住在他裡面的就不犯罪」，一面又說「若說自己無罪便是自欺」——信徒今生成聖是持續不完美的爭戰、可達愛心純全的完全成聖，抑或有份於神性情的轉化（Theosis）？",
+        "en": "How do traditions harmonize 1 John's statements on not sinning with acknowledging indwelling sin—via progressive imperfect sanctification, Wesleyan Christian perfection in love, or Orthodox theosis?"
+      }
+    },
+    {
+      "issue_id": "sot_fate_of_unevangelized",
+      "locus": "soteriology",
+      "secondary_loci": ["theology_proper", "eschatology"],
+      "title": {
+        "zh-HK": "未聞福音者的結局：排他論、包容論與一般啟示",
+        "en": "Destiny of the Unevangelized: Exclusivism, Inclusivism, and General Revelation"
+      },
+      "anchor_refs": [
+        {"b": 43, "c": 14, "v": 6},
+        {"b": 44, "c": 4, "v": 12},
+        {"b": 45, "c": 1, "v": 18, "v_end": 20}
+      ],
+      "counter_refs": [
+        {"b": 45, "c": 2, "v": 14, "v_end": 16},
+        {"b": 44, "c": 10, "v": 34, "v_end": 35},
+        {"b": 44, "c": 17, "v": 26, "v_end": 28}
+      ],
+      "involved_traditions": ["reformed", "evangelical", "catholic", "orthodox", "wesleyan", "arminian"],
+      "neutral_framing": {
+        "zh-HK": "在肯定基督是唯一救贖基礎的前提下，未曾聽見基督名號者是否必無得救可能（嚴格排他論），抑或可能憑回應所得啟示與良心蒙基督恩功接納（包容論）？",
+        "en": "Affirming Christ as the sole basis of salvation, must saving faith require explicit knowledge of Christ in this life (restrictivism), or can Christ's saving work reach those who respond faithfully to available light (inclusivism)?"
+      }
+    },
+    {
+      "issue_id": "pneu_gifts_cessation_vs_continuation",
+      "locus": "pneumatology",
+      "secondary_loci": ["bibliology", "ecclesiology"],
+      "title": {
+        "zh-HK": "神蹟性恩賜（方言、預言、醫治）的延續與終止",
+        "en": "Cessationism vs. Continuationism of Sign Gifts (Tongues, Prophecy, Healing)"
+      },
+      "anchor_refs": [
+        {"b": 46, "c": 13, "v": 8, "v_end": 12},
+        {"b": 46, "c": 14, "v": 1, "v_end": 5}
+      ],
+      "counter_refs": [
+        {"b": 49, "c": 2, "v": 20},
+        {"b": 58, "c": 2, "v": 3, "v_end": 4},
+        {"b": 52, "c": 5, "v": 19, "v_end": 21}
+      ],
+      "involved_traditions": ["pentecostal", "reformed", "dispensational", "evangelical", "catholic", "orthodox"],
+      "neutral_framing": {
+        "zh-HK": "林前 13:10「等那完全的來到」是指聖經正典完成（使徒神蹟恩賜隨之終止），抑或指基督再來面對面見主（一切屬靈恩賜於教會時代持續運作）？",
+        "en": "Does 'when the complete comes' in 1 Corinthians 13:10 refer to the closing of the apostolic canon (cessationism) or Christ's return face-to-face (continuationism)?"
+      }
+    },
+    {
+      "issue_id": "pneu_baptism_in_spirit_conversion_vs_subsequent",
+      "locus": "pneumatology",
+      "secondary_loci": ["soteriology"],
+      "title": {
+        "zh-HK": "聖靈的洗：歸信同時受靈洗，抑或歸信後的第二次經歷",
+        "en": "Baptism in the Holy Spirit: At Conversion vs. Subsequent Empowerment"
+      },
+      "anchor_refs": [
+        {"b": 44, "c": 2, "v": 1, "v_end": 4},
+        {"b": 44, "c": 8, "v": 14, "v_end": 17},
+        {"b": 44, "c": 19, "v": 1, "v_end": 6}
+      ],
+      "counter_refs": [
+        {"b": 46, "c": 12, "v": 13},
+        {"b": 45, "c": 8, "v": 9},
+        {"b": 49, "c": 1, "v": 13}
+      ],
+      "involved_traditions": ["pentecostal", "wesleyan", "reformed", "evangelical", "lutheran", "catholic"],
+      "neutral_framing": {
+        "zh-HK": "使徒行傳中歸信與領受聖靈的時間間隔，是救贖歷史過渡期的特例（所有信徒皆在歸信時同受一靈的洗），抑或常態性的後續得力經歷？",
+        "en": "Are the intervals between belief and Spirit-reception in Acts unique redemptive-historical transitions (Spirit-baptism occurs at conversion for all) or normative patterns of subsequent empowerment?"
+      }
+    },
+    {
+      "issue_id": "pneu_procession_and_filioque",
+      "locus": "pneumatology",
+      "secondary_loci": ["theology_proper"],
+      "title": {
+        "zh-HK": "聖靈的發出：從父出來抑或從父和子出來（和子句）",
+        "en": "Procession of the Holy Spirit: From the Father Alone vs. Filioque"
+      },
+      "anchor_refs": [
+        {"b": 43, "c": 15, "v": 26}
+      ],
+      "counter_refs": [
+        {"b": 43, "c": 16, "v": 7},
+        {"b": 45, "c": 8, "v": 9},
+        {"b": 48, "c": 4, "v": 6}
+      ],
+      "involved_traditions": ["orthodox", "catholic", "reformed", "lutheran", "patristic"],
+      "neutral_framing": {
+        "zh-HK": "約 15:26 稱聖靈「從父出來」又由子差遣，經文中的「基督的靈」是指救贖經世中的差遣，抑或指向永恆三一內在關係的「從父和子發出」（Filioque）？",
+        "en": "Do John 15:26 and 'Spirit of Christ' texts describe only the Spirit's economic mission, or also eternal procession from the Father and the Son (Filioque)?"
+      }
+    },
+    {
+      "issue_id": "ecc_israel_and_church_romans11",
+      "locus": "ecclesiology",
+      "secondary_loci": ["eschatology", "soteriology"],
+      "title": {
+        "zh-HK": "以色列與教會的關係：聖約延續、雙軌區分抑或以色列全家得救",
+        "en": "Israel and the Church: Covenant Continuity, Dispensational Distinction, and 'All Israel' (Rom 11)"
+      },
+      "anchor_refs": [
+        {"b": 45, "c": 11, "v": 17, "v_end": 29},
+        {"b": 48, "c": 6, "v": 16}
+      ],
+      "counter_refs": [
+        {"b": 1, "c": 17, "v": 7, "v_end": 8},
+        {"b": 24, "c": 31, "v": 31, "v_end": 37},
+        {"b": 49, "c": 2, "v": 11, "v_end": 19}
+      ],
+      "involved_traditions": ["covenant", "dispensational", "reformed", "catholic", "evangelical", "jewish"],
+      "neutral_framing": {
+        "zh-HK": "羅 11:26「以色列全家都要得救」與橄欖樹比喻，是指教會與以色列在聖約中合為一體、末後大批族裔以色列人歸信基督，抑或神對血統以色列仍有獨立的國土與國度應許？",
+        "en": "Does Romans 11's olive tree and 'all Israel will be saved' point to unified covenant peoplehood, a future large-scale turning of ethnic Israel to Christ, or distinct enduring national promises?"
+      }
+    },
+    {
+      "issue_id": "ecc_peter_rock_and_authority",
+      "locus": "ecclesiology",
+      "secondary_loci": ["christology"],
+      "title": {
+        "zh-HK": "馬太福音 16:18「這磐石」與天國鑰匙的權柄",
+        "en": "The Rock (petra) and Keys of the Kingdom in Matthew 16:18–19"
+      },
+      "anchor_refs": [
+        {"b": 40, "c": 16, "v": 16, "v_end": 19}
+      ],
+      "counter_refs": [
+        {"b": 40, "c": 18, "v": 18},
+        {"b": 46, "c": 3, "v": 11},
+        {"b": 49, "c": 2, "v": 20}
+      ],
+      "involved_traditions": ["catholic", "orthodox", "reformed", "lutheran", "evangelical", "patristic"],
+      "neutral_framing": {
+        "zh-HK": "「我要把教會建造在這磐石上」的磐石是指彼得本人及其延續首席權、彼得的認信、抑或基督自己？天國鑰匙是專屬於彼得，抑或與太 18:18 同授全體使徒與教會？",
+        "en": "Does 'this rock' refer to Peter and a continuing Petrine primacy, Peter's confession of faith, or Christ himself—and are the keys uniquely Petrine or shared with all apostles and the church?"
+      }
+    },
+    {
+      "issue_id": "ecc_church_polity_episcopal_presbyterian_congregational",
+      "locus": "ecclesiology",
+      "secondary_loci": ["bibliology"],
+      "title": {
+        "zh-HK": "新約教會體制：主教制、長老制抑或會眾制",
+        "en": "Church Governance: Episcopal, Presbyterian, or Congregational Polity"
+      },
+      "anchor_refs": [
+        {"b": 44, "c": 20, "v": 17},
+        {"b": 44, "c": 20, "v": 28},
+        {"b": 56, "c": 1, "v": 5, "v_end": 7}
+      ],
+      "counter_refs": [
+        {"b": 44, "c": 15, "v": 6, "v_end": 22},
+        {"b": 40, "c": 18, "v": 17},
+        {"b": 54, "c": 3, "v": 1, "v_end": 7}
+      ],
+      "involved_traditions": ["catholic", "orthodox", "reformed", "lutheran", "anabaptist", "evangelical"],
+      "neutral_framing": {
+        "zh-HK": "新約交替使用「監督（episkopos）」與「長老（presbyteros）」，教會治理應沿襲歷史使徒統緒三級聖職、地方與區會眾長老聯治，抑或地方會眾自治？",
+        "en": "How should the NT interchangeability of overseer (episkopos) and elder (presbyteros) and early congregational decisions inform episcopal, presbyterian, or congregational polity?"
+      }
+    },
+    {
+      "issue_id": "ecc_church_state_and_nonviolence",
+      "locus": "ecclesiology",
+      "secondary_loci": ["eschatology", "anthropology"],
+      "title": {
+        "zh-HK": "基督徒與政權、佩劍及非暴力倫理（羅 13 與太 5）",
+        "en": "Christians, Civil Government, and Nonviolence (Matt 5 vs. Rom 13)"
+      },
+      "anchor_refs": [
+        {"b": 40, "c": 5, "v": 38, "v_end": 44},
+        {"b": 45, "c": 13, "v": 1, "v_end": 7}
+      ],
+      "counter_refs": [
+        {"b": 44, "c": 5, "v": 29},
+        {"b": 66, "c": 13, "v": 1, "v_end": 10}
+      ],
+      "involved_traditions": ["anabaptist", "reformed", "lutheran", "catholic", "orthodox", "evangelical"],
+      "neutral_framing": {
+        "zh-HK": "登山寶訓「不要與惡人作對、愛仇敵」與羅 13 章政權「佩劍賞善罰惡」之間，應採兩國論（路德宗）、公義戰爭與公民參與（改革宗／天主教），抑或徹底非暴力門徒倫理（重浸派）？",
+        "en": "How do Matthew 5's non-retaliation and Romans 13's sword-bearing authority cohere—via Two Kingdoms, Just War and civic engagement, or Anabaptist pacifist discipleship?"
+      }
+    },
+    {
+      "issue_id": "sac_baptism_subjects_infant_vs_believer",
+      "locus": "sacraments",
+      "secondary_loci": ["ecclesiology", "soteriology"],
+      "title": {
+        "zh-HK": "洗禮對象：嬰兒洗（聖約延續）抑或信而受洗",
+        "en": "Subjects of Baptism: Paedobaptism (Infant) vs. Credobaptism (Believer's)"
+      },
+      "anchor_refs": [
+        {"b": 44, "c": 2, "v": 38, "v_end": 39},
+        {"b": 51, "c": 2, "v": 11, "v_end": 12},
+        {"b": 44, "c": 16, "v": 31, "v_end": 33}
+      ],
+      "counter_refs": [
+        {"b": 1, "c": 17, "v": 10, "v_end": 12},
+        {"b": 40, "c": 28, "v": 19},
+        {"b": 41, "c": 16, "v": 16}
+      ],
+      "involved_traditions": ["covenant", "reformed", "lutheran", "catholic", "orthodox", "anabaptist", "evangelical"],
+      "neutral_framing": {
+        "zh-HK": "新約的洗禮是否承接舊約割禮的家庭聖約結構（「一家都受了洗」），抑或新約明確要求個人悔改認信在先、只施於已宣信的門徒？",
+        "en": "Does Christian baptism parallel OT circumcision as a covenant sign including believers' households, or does the New Covenant restrict baptism to personally professing disciples?"
+      }
+    },
+    {
+      "issue_id": "sac_baptism_efficacy_regeneration_vs_sign",
+      "locus": "sacraments",
+      "secondary_loci": ["soteriology"],
+      "title": {
+        "zh-HK": "洗禮的效能：水洗重生、施恩管道抑或外在記號",
+        "en": "Efficacy of Baptism: Baptismal Regeneration, Means of Grace, or Symbolic Sign"
+      },
+      "anchor_refs": [
+        {"b": 43, "c": 3, "v": 5},
+        {"b": 60, "c": 3, "v": 21},
+        {"b": 56, "c": 3, "v": 5}
+      ],
+      "counter_refs": [
+        {"b": 45, "c": 4, "v": 11},
+        {"b": 46, "c": 1, "v": 17},
+        {"b": 42, "c": 23, "v": 42, "v_end": 43}
+      ],
+      "involved_traditions": ["catholic", "orthodox", "lutheran", "reformed", "anabaptist", "evangelical"],
+      "neutral_framing": {
+        "zh-HK": "「從水和聖靈生」及「這水所表明的洗禮現在藉著耶穌基督復活也拯救你們」，是指洗禮本身藉恩典帶來重生、作為神應許的印證管道，抑或純粹見證內在已完成的信心重生？",
+        "en": "Do John 3:5, Titus 3:5, and 1 Peter 3:21 attribute regenerative efficacy to baptism itself, treat it as a sealing means of grace, or view water baptism as an outward symbol of prior inward faith?"
+      }
+    },
+    {
+      "issue_id": "sac_eucharist_presence_of_christ",
+      "locus": "sacraments",
+      "secondary_loci": ["christology"],
+      "title": {
+        "zh-HK": "聖餐中基督的臨在：變質、合質、屬靈臨在抑或紀念",
+        "en": "Presence of Christ in the Lord's Supper (Eucharist)"
+      },
+      "anchor_refs": [
+        {"b": 40, "c": 26, "v": 26, "v_end": 28},
+        {"b": 46, "c": 11, "v": 23, "v_end": 29},
+        {"b": 43, "c": 6, "v": 53, "v_end": 56}
+      ],
+      "counter_refs": [
+        {"b": 43, "c": 6, "v": 63},
+        {"b": 42, "c": 22, "v": 19},
+        {"b": 46, "c": 10, "v": 16}
+      ],
+      "involved_traditions": ["catholic", "orthodox", "lutheran", "reformed", "anabaptist", "evangelical"],
+      "neutral_framing": {
+        "zh-HK": "「這是我的身體」應如何理解：餅酒本質轉化為基督身體寶血（變質論／奧秘真實臨在）、基督身體「在餅酒之中、與餅酒同在」（路德宗）、藉聖靈真實屬靈臨在（加爾文），抑或立約紀念與團契宣告（慈運理／重浸派）？",
+        "en": "How should 'this is my body' and John 6 be interpreted: transubstantiation/mystical realism, sacramental union (Lutheran), spiritual real presence (Reformed), or covenantal memorial?"
+      }
+    },
+    {
+      "issue_id": "sac_sabbath_and_lords_day",
+      "locus": "sacraments",
+      "secondary_loci": ["bibliology", "ecclesiology"],
+      "title": {
+        "zh-HK": "安息日誡命與主日崇拜的延續與轉化",
+        "en": "Sabbath Commandment Continuity vs. Fulfillment and the Lord's Day"
+      },
+      "anchor_refs": [
+        {"b": 2, "c": 20, "v": 8, "v_end": 11},
+        {"b": 51, "c": 2, "v": 16, "v_end": 17}
+      ],
+      "counter_refs": [
+        {"b": 41, "c": 2, "v": 27, "v_end": 28},
+        {"b": 45, "c": 14, "v": 5, "v_end": 6},
+        {"b": 58, "c": 4, "v": 9, "v_end": 10}
+      ],
+      "involved_traditions": ["reformed", "covenant", "lutheran", "catholic", "evangelical", "jewish", "dispensational"],
+      "neutral_framing": {
+        "zh-HK": "第四誡安息日是隨基督復活轉移至主日的恆常道德律（基督徒安息日）、在基督的永恆安息中已獲成全的影兒（西 2:16），抑或仍指向第七日安息？",
+        "en": "Does the Fourth Commandment endure as a Christian Sabbath transferred to the Lord's Day, find its fulfillment in Christ as shadow (Col 2:16–17), or remain bound to the seventh day?"
+      }
+    },
+    {
+      "issue_id": "esch_millennium_views_rev20",
+      "locus": "eschatology",
+      "secondary_loci": ["ecclesiology", "bibliology"],
+      "title": {
+        "zh-HK": "啟示錄第二十章「一千年」：前千、無千抑或後千禧年",
+        "en": "The Millennium in Revelation 20: Premillennial, Amillennial, or Postmillennial"
+      },
+      "anchor_refs": [
+        {"b": 66, "c": 20, "v": 1, "v_end": 10}
+      ],
+      "counter_refs": [
+        {"b": 40, "c": 12, "v": 29},
+        {"b": 46, "c": 15, "v": 23, "v_end": 26},
+        {"b": 43, "c": 5, "v": 28, "v_end": 29}
+      ],
+      "involved_traditions": ["dispensational", "reformed", "covenant", "catholic", "orthodox", "lutheran", "patristic", "evangelical"],
+      "neutral_framing": {
+        "zh-HK": "啟 20:1–10 的「一千年」與「頭一次復活」，是象徵教會時代基督藉初臨捆綁撒但並與已逝聖徒同作王（無千／後千），抑或基督再來後地上字面千年的彌賽亞國度（歷史前千／時代論前千）？",
+        "en": "Does Revelation 20's thousand years symbolize Christ's present reign during the church age (amillennial/postmillennial) or a future earthly reign following Christ's return (historic/dispensational premillennial)?"
+      }
+    },
+    {
+      "issue_id": "esch_kingdom_already_not_yet",
+      "locus": "eschatology",
+      "secondary_loci": ["christology", "ecclesiology"],
+      "title": {
+        "zh-HK": "神的國度：已然未然、現在臨在抑或全然未來",
+        "en": "The Kingdom of God: Present Inauguration vs. Future Consummation"
+      },
+      "anchor_refs": [
+        {"b": 42, "c": 17, "v": 20, "v_end": 21},
+        {"b": 40, "c": 12, "v": 28}
+      ],
+      "counter_refs": [
+        {"b": 44, "c": 1, "v": 6, "v_end": 7},
+        {"b": 46, "c": 15, "v": 50},
+        {"b": 27, "c": 2, "v": 44}
+      ],
+      "involved_traditions": ["evangelical", "reformed", "dispensational", "anabaptist", "catholic", "critical"],
+      "neutral_framing": {
+        "zh-HK": "神的國度如何同時在耶穌趕鬼與傳道中「已經臨到」，卻又在禱告與使徒行傳中仍待將來完全實現與復興以色列國？",
+        "en": "How is the Kingdom of God simultaneously present in Jesus's ministry yet awaited in future fullness and cosmic restoration?"
+      }
+    },
+    {
+      "issue_id": "esch_olivet_discourse_and_tribulation",
+      "locus": "eschatology",
+      "secondary_loci": ["bibliology", "ecclesiology"],
+      "title": {
+        "zh-HK": "橄欖山講論與大災難：主後 70 年已應驗（過往論）抑或未來末世",
+        "en": "Olivet Discourse & Tribulation: Preterist (AD 70) vs. Futurist Readings"
+      },
+      "anchor_refs": [
+        {"b": 40, "c": 24, "v": 15, "v_end": 34},
+        {"b": 27, "c": 9, "v": 24, "v_end": 27}
+      ],
+      "counter_refs": [
+        {"b": 52, "c": 4, "v": 15, "v_end": 17},
+        {"b": 53, "c": 2, "v": 1, "v_end": 8}
+      ],
+      "involved_traditions": ["dispensational", "reformed", "covenant", "evangelical", "catholic", "critical"],
+      "neutral_framing": {
+        "zh-HK": "太 24:34「這世代還沒有過去，這些事都要成就」是主要指主後 70 年耶路撒冷毀滅（部分過往論）、雙重遠近焦距預言，抑或全然指向末後七年災難與被提（未來論）？",
+        "en": "Does 'this generation will not pass away' (Matt 24:34) point primarily to AD 70 (partial preterism), telescopic near-far prophecy, or a future eschatological tribulation and rapture (futurism)?"
+      }
+    },
+    {
+      "issue_id": "esch_final_punishment_ect_vs_conditionalism_vs_universalism",
+      "locus": "eschatology",
+      "secondary_loci": ["theology_proper", "anthropology"],
+      "title": {
+        "zh-HK": "終末審判的性質：永恆意識刑罰、有條件不朽（滅絕論）抑或萬有復和",
+        "en": "Nature of Final Judgment: Eternal Conscious Torment, Conditional Immortality, or Restoration"
+      },
+      "anchor_refs": [
+        {"b": 40, "c": 25, "v": 46},
+        {"b": 66, "c": 20, "v": 10, "v_end": 15},
+        {"b": 53, "c": 1, "v": 9}
+      ],
+      "counter_refs": [
+        {"b": 40, "c": 10, "v": 28},
+        {"b": 45, "c": 6, "v": 23},
+        {"b": 46, "c": 15, "v": 22, "v_end": 28},
+        {"b": 51, "c": 1, "v": 20}
+      ],
+      "involved_traditions": ["reformed", "catholic", "orthodox", "lutheran", "evangelical", "patristic"],
+      "neutral_framing": {
+        "zh-HK": "新約對最終審判同時使用「永刑／晝夜受痛苦」與「毀滅／第二次的死／萬有復和」，這是指靈魂不朽下的永恆意識刑罰、最終徹底滅絕（結果永遠不可逆），抑或少數教父所探問的終極淨化復和？",
+        "en": "How do traditions weigh texts speaking of 'eternal punishment' alongside 'destruction / second death' and cosmic reconciliation—between eternal conscious torment, conditional immortality (annihilationism), and patristic apokatastasis?"
+      }
+    },
+    {
+      "issue_id": "esch_intermediate_state_and_resurrection",
+      "locus": "eschatology",
+      "secondary_loci": ["anthropology"],
+      "title": {
+        "zh-HK": "死後居間狀態：意識同在、靈魂沉睡抑或煉淨歷程",
+        "en": "Intermediate State Between Death and Resurrection"
+      },
+      "anchor_refs": [
+        {"b": 42, "c": 23, "v": 43},
+        {"b": 50, "c": 1, "v": 23},
+        {"b": 47, "c": 5, "v": 8}
+      ],
+      "counter_refs": [
+        {"b": 21, "c": 9, "v": 5},
+        {"b": 52, "c": 4, "v": 13, "v_end": 16},
+        {"b": 46, "c": 3, "v": 13, "v_end": 15}
+      ],
+      "involved_traditions": ["reformed", "lutheran", "catholic", "orthodox", "evangelical", "anabaptist"],
+      "neutral_framing": {
+        "zh-HK": "信徒離世後至末日身體復活前，是立即在意識中與主同在、進入無時間感知的「睡了」狀態，抑或經歷最後潔淨（天主教煉獄／東正教代禱傳統）？",
+        "en": "Between physical death and bodily resurrection, do believers enter immediate conscious fellowship with Christ, unconscious rest ('soul sleep'), or a state of final purification?"
+      }
+    },
+    {
+      "issue_id": "esch_new_creation_renewal_vs_replacement",
+      "locus": "eschatology",
+      "secondary_loci": ["theology_proper"],
+      "title": {
+        "zh-HK": "新天新地：物質受造界的煉淨更新抑或徹底銷毀重建",
+        "en": "New Heavens and New Earth: Cosmic Renewal vs. Annihilation & Replacement"
+      },
+      "anchor_refs": [
+        {"b": 61, "c": 3, "v": 10, "v_end": 13},
+        {"b": 66, "c": 21, "v": 1, "v_end": 5}
+      ],
+      "counter_refs": [
+        {"b": 45, "c": 8, "v": 19, "v_end": 23},
+        {"b": 23, "c": 65, "v": 17}
+      ],
+      "involved_traditions": ["reformed", "evangelical", "dispensational", "catholic", "orthodox", "lutheran"],
+      "neutral_framing": {
+        "zh-HK": "彼後 3:10（異文「燒盡」vs「顯露出來」）與羅 8:21「受造之物脫離敗壞的轄制」，是指現有物質宇宙被火煉淨轉化更新，抑或舊宇宙徹底消逝由神從無再造？",
+        "en": "Weighing 2 Peter 3:10 (textual variant 'burned up' vs. 'exposed/found') with Romans 8:21's liberation of creation, will the present cosmos be purified and renewed or annihilated and replaced?"
+      }
+    }
+  ]
+}

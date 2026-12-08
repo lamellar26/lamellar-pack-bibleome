@@ -1,0 +1,151 @@
+{
+  "version": "1.0.0",
+  "description": "Native N-language canonical situation-hashtag vocabulary for Bibleome OIA (application & insight). Language-agnostic English slugs as primary keys; extensible labels[lang] dict.",
+  "categories": {
+    "emotions-inner": {
+      "labels": {
+        "en": "Emotions & Inner Life",
+        "zh-HK": "情緒與內心掙扎"
+      }
+    },
+    "relationships-family": {
+      "labels": {
+        "en": "Relationships & Family",
+        "zh-HK": "人際與家庭關係"
+      }
+    },
+    "work-money-decisions": {
+      "labels": {
+        "en": "Work, Money & Decisions",
+        "zh-HK": "職場、金錢與抉擇"
+      }
+    },
+    "suffering-justice": {
+      "labels": {
+        "en": "Suffering, Crisis & Justice",
+        "zh-HK": "苦難、危機與公義"
+      }
+    },
+    "spiritual-tension": {
+      "labels": {
+        "en": "Faith Practice & Inner Tension",
+        "zh-HK": "信仰實踐與內心張力"
+      }
+    },
+    "community-mission": {
+      "labels": {
+        "en": "Community, Witness & Culture",
+        "zh-HK": "群體、見證與文化張力"
+      }
+    }
+  },
+  "blacklist": [
+    "god", "jesus", "christ", "lord", "bible", "scripture", "word-of-god",
+    "faith", "love", "hope", "peace", "joy", "grace", "mercy", "truth",
+    "sin", "salvation", "obedience", "trust", "prayer", "worship", "blessing",
+    "gospel", "spirit", "holy-spirit", "righteousness", "holiness", "glory",
+    "kingdom", "kingdom-of-god", "covenant", "christian", "christianity",
+    "church", "israel", "discipleship", "ministry", "spirituality", "religion",
+    "good", "evil", "life", "heart", "wisdom", "devotion", "praise", "miracle",
+    "prophecy", "judgement", "judgment", "redemption", "creation", "eternal-life",
+    "belief", "believing", "following-god", "trusting-god", "gods-love",
+    "gods-will", "gods-plan", "gods-grace", "gods-mercy", "gods-power",
+    "gods-word", "gods-faithfulness", "obeying-god", "bible-study"
+  ],
+  "tags": [
+    {"slug": "anxiety-worry", "category": "emotions-inner", "labels": {"en": "Anxiety & Worry", "zh-HK": "焦慮與憂慮"}, "aliases": ["anxiety", "worry", "worrying", "panic", "stress", "overthinking", "fear-of-future"]},
+    {"slug": "fear-courage", "category": "emotions-inner", "labels": {"en": "Fear & Courage", "zh-HK": "恐懼與勇氣"}, "aliases": ["fear", "courage", "bravery", "cowardice", "intimidation", "afraid"]},
+    {"slug": "grief-loss", "category": "emotions-inner", "labels": {"en": "Grief & Loss", "zh-HK": "哀傷與喪失"}, "aliases": ["grief", "mourning", "bereavement", "loss", "heartbreak", "sorrow"]},
+    {"slug": "loneliness-isolation", "category": "emotions-inner", "labels": {"en": "Loneliness & Feeling Forgotten", "zh-HK": "孤單與被遺忘"}, "aliases": ["loneliness", "alone", "isolation", "abandonment", "feeling-forgotten", "unseen"]},
+    {"slug": "guilt-shame", "category": "emotions-inner", "labels": {"en": "Guilt & Shame", "zh-HK": "內疚與羞恥"}, "aliases": ["guilt", "shame", "self-condemnation", "regret", "hidden-shame", "unworthiness"]},
+    {"slug": "anger-bitterness", "category": "emotions-inner", "labels": {"en": "Anger & Bitterness", "zh-HK": "憤怒與苦毒"}, "aliases": ["anger", "bitterness", "resentment", "rage", "wrath", "grudge", "vengeance"]},
+    {"slug": "burnout-exhaustion", "category": "emotions-inner", "labels": {"en": "Burnout & Exhaustion", "zh-HK": "疲憊與耗盡"}, "aliases": ["burnout", "exhaustion", "fatigue", "overwhelmed", "weariness", "overwork"]},
+    {"slug": "depression-despair", "category": "emotions-inner", "labels": {"en": "Despair & Hopelessness", "zh-HK": "絕望與低谷"}, "aliases": ["depression", "despair", "hopelessness", "dark-night", "discouragement", "giving-up"]},
+    {"slug": "envy-comparison", "category": "emotions-inner", "labels": {"en": "Envy & Comparison", "zh-HK": "嫉妒與比較"}, "aliases": ["envy", "jealousy", "comparison", "insecurity", "coveting", "status-anxiety"]},
+    {"slug": "pride-humility", "category": "emotions-inner", "labels": {"en": "Pride & Humility", "zh-HK": "驕傲與謙卑"}, "aliases": ["pride", "arrogance", "ego", "humility", "self-importance", "hubris"]},
+    {"slug": "self-deception", "category": "emotions-inner", "labels": {"en": "Self-Deception & Blind Spots", "zh-HK": "自欺與盲點"}, "aliases": ["blind-spots", "rationalization", "denial", "self-justification", "cognitive-bias"]},
+    {"slug": "control-surrender", "category": "emotions-inner", "labels": {"en": "Need for Control & Letting Go", "zh-HK": "控制欲與放手"}, "aliases": ["control", "letting-go", "surrender", "micromanaging", "helplessness", "uncertainty"]},
+    {"slug": "temptation-desire", "category": "emotions-inner", "labels": {"en": "Temptation & Compulsive Desire", "zh-HK": "試探與失控慾望"}, "aliases": ["temptation", "lust", "addiction", "compulsion", "self-control", "craving"]},
+    {"slug": "identity-worth", "category": "emotions-inner", "labels": {"en": "Identity & Self-Worth", "zh-HK": "身分認同與自我價值"}, "aliases": ["identity", "self-worth", "imposter-syndrome", "performance-trap", "approval-seeking"]},
+    {"slug": "people-pleasing", "category": "emotions-inner", "labels": {"en": "People-Pleasing & Fear of Man", "zh-HK": "討好他人與怕人"}, "aliases": ["fear-of-man", "peer-pressure", "validation-seeking", "conformity", "image-management"]},
+    {"slug": "contentment-gratitude", "category": "emotions-inner", "labels": {"en": "Contentment & Gratitude", "zh-HK": "知足與感恩"}, "aliases": ["contentment", "gratitude", "thankfulness", "ingratitude", "entitlement", "complaining"]},
+
+    {"slug": "conflict-reconciliation", "category": "relationships-family", "labels": {"en": "Conflict & Reconciliation", "zh-HK": "衝突與和好"}, "aliases": ["conflict", "conflict-resolution", "reconciliation", "peacemaking", "dispute", "quarrel"]},
+    {"slug": "forgiveness-release", "category": "relationships-family", "labels": {"en": "Forgiveness & Letting Go of Debt", "zh-HK": "饒恕與放下追究"}, "aliases": ["forgiveness", "forgiving", "unforgiveness", "holding-grudges", "mercy-to-enemies"]},
+    {"slug": "betrayal-broken-trust", "category": "relationships-family", "labels": {"en": "Betrayal & Broken Trust", "zh-HK": "背叛與信任破裂"}, "aliases": ["betrayal", "broken-trust", "treachery", "disloyalty", "backstabbing", "deceit"]},
+    {"slug": "boundaries-saying-no", "category": "relationships-family", "labels": {"en": "Healthy Boundaries & Saying No", "zh-HK": "健康界線與拒絕"}, "aliases": ["boundaries", "saying-no", "codependency", "over-commitment", "toxic-loyalty"]},
+    {"slug": "speech-gossip", "category": "relationships-family", "labels": {"en": "Words, Gossip & Slander", "zh-HK": "言語、八卦與中傷"}, "aliases": ["gossip", "slander", "taming-tongue", "harsh-words", "rumors", "verbal-hurt", "speech"]},
+    {"slug": "marriage-covenant", "category": "relationships-family", "labels": {"en": "Marriage & Partnership", "zh-HK": "婚姻與伴侶張力"}, "aliases": ["marriage", "spouse", "infidelity", "divorce", "marital-conflict", "intimacy"]},
+    {"slug": "parenting-generations", "category": "relationships-family", "labels": {"en": "Parenting & Generational Legacy", "zh-HK": "親子教養與代際傳承"}, "aliases": ["parenting", "children", "generational-patterns", "family-legacy", "raising-kids"]},
+    {"slug": "family-tension", "category": "relationships-family", "labels": {"en": "Family Tension & Sibling Rivalry", "zh-HK": "家庭張力與手足摩擦"}, "aliases": ["family-conflict", "sibling-rivalry", "favoritism", "in-laws", "estranged-family", "filial-duty"]},
+    {"slug": "friendship-loyalty", "category": "relationships-family", "labels": {"en": "True Friendship & Loyalty", "zh-HK": "真誠友誼與忠誠"}, "aliases": ["friendship", "loyalty", "companionship", "fair-weather-friends", "mentorship"]},
+    {"slug": "rejection-belonging", "category": "relationships-family", "labels": {"en": "Rejection & Belonging", "zh-HK": "被拒絕與歸屬感"}, "aliases": ["rejection", "exclusion", "ostracism", "belonging", "outsider", "stigma"]},
+    {"slug": "criticism-correction", "category": "relationships-family", "labels": {"en": "Receiving & Giving Correction", "zh-HK": "面對批評與勸戒"}, "aliases": ["criticism", "rebuke", "correction", "defensiveness", "feedback", "accountability"]},
+    {"slug": "empathy-listening", "category": "relationships-family", "labels": {"en": "Empathy & Active Listening", "zh-HK": "同理心與傾聽"}, "aliases": ["empathy", "compassion", "listening", "indifference", "coldness", "caring"]},
+    {"slug": "hospitality-stranger", "category": "relationships-family", "labels": {"en": "Hospitality & Welcoming Outsiders", "zh-HK": "款待與接納陌生人"}, "aliases": ["hospitality", "welcoming-strangers", "immigrants", "generous-welcome"]},
+    {"slug": "misunderstanding", "category": "relationships-family", "labels": {"en": "Being Misunderstood & False Accusation", "zh-HK": "被誤解與冤枉"}, "aliases": ["false-accusation", "misunderstood", "framing", "defamation", "wrongly-blamed"]},
+
+    {"slug": "work-calling", "category": "work-money-decisions", "labels": {"en": "Work, Vocation & Purpose", "zh-HK": "職場與召命意義"}, "aliases": ["work", "career", "vocation", "calling", "workplace", "meaningless-labor", "job-stress"]},
+    {"slug": "leadership-power", "category": "work-money-decisions", "labels": {"en": "Leadership & Abuse of Power", "zh-HK": "領袖與權力試探"}, "aliases": ["leadership", "power", "authority", "servant-leadership", "abuse-of-power", "toxic-boss"]},
+    {"slug": "money-greed", "category": "work-money-decisions", "labels": {"en": "Money, Greed & Stewardship", "zh-HK": "金錢、貪婪與理財"}, "aliases": ["money", "wealth", "greed", "materialism", "stewardship", "financial-anxiety", "debt"]},
+    {"slug": "generosity-hoarding", "category": "work-money-decisions", "labels": {"en": "Generosity vs. Scarcity Hoarding", "zh-HK": "慷慨與匱乏囤積"}, "aliases": ["generosity", "giving", "hoarding", "scarcity-mindset", "stinginess", "tithing"]},
+    {"slug": "integrity-compromise", "category": "work-money-decisions", "labels": {"en": "Integrity Under Pressure to Compromise", "zh-HK": "誠信與妥協壓力"}, "aliases": ["integrity", "honesty", "compromise", "bribery", "corruption", "cutting-corners", "lying"]},
+    {"slug": "decision-discernment", "category": "work-money-decisions", "labels": {"en": "Hard Decisions & Discernment", "zh-HK": "艱難抉擇與辨明方向"}, "aliases": ["decision-making", "discernment", "guidance", "crossroads", "indecision", "counsel"]},
+    {"slug": "ambition-success", "category": "work-money-decisions", "labels": {"en": "Ambition, Status & True Success", "zh-HK": "野心、名利與成功觀"}, "aliases": ["ambition", "success", "fame", "reputation", "self-promotion", "climbing-ladder"]},
+    {"slug": "sabbath-rest", "category": "work-money-decisions", "labels": {"en": "Rest, Pace & Sabbath Rhythm", "zh-HK": "安息、節奏與停下來"}, "aliases": ["rest", "sabbath", "busyness", "hurry", "work-life-balance", "slowing-down"]},
+    {"slug": "stewardship-time", "category": "work-money-decisions", "labels": {"en": "Time, Mortality & Priorities", "zh-HK": "時間、有限人生與優先次序"}, "aliases": ["time-management", "priorities", "mortality", "brevity-of-life", "procrastination", "distraction"]},
+    {"slug": "risk-step-out", "category": "work-money-decisions", "labels": {"en": "Stepping Into the Unknown", "zh-HK": "踏出未知與承擔風險"}, "aliases": ["risk-taking", "comfort-zone", "transition", "new-season", "change", "relocation"]},
+    {"slug": "faithfulness-small-things", "category": "work-money-decisions", "labels": {"en": "Faithfulness in Unseen Routine", "zh-HK": "無人看見處的忠心"}, "aliases": ["small-things", "daily-routine", "obscurity", "hidden-faithfulness", "diligence"]},
+    {"slug": "fair-wages-exploitation", "category": "work-money-decisions", "labels": {"en": "Fair Pay & Workplace Exploitation", "zh-HK": "公道報酬與職場剝削"}, "aliases": ["exploitation", "unfair-pay", "taking-credit", "workplace-injustice", "labor-ethics"]},
+    {"slug": "failure-restart", "category": "work-money-decisions", "labels": {"en": "Failure, Setback & Starting Over", "zh-HK": "失敗、挫折與重新出發"}, "aliases": ["failure", "setback", "mistake", "second-chance", "starting-over", "recovery"]},
+    {"slug": "planning-flexibility", "category": "work-money-decisions", "labels": {"en": "Human Planning & Disrupted Plans", "zh-HK": "計劃落空與隨機應變"}, "aliases": ["disrupted-plans", "planning", "presumption", "unexpected-detour"]},
+
+    {"slug": "suffering-why", "category": "suffering-justice", "labels": {"en": "Unexplained Suffering & Why", "zh-HK": "無故受苦與為何如此"}, "aliases": ["suffering", "pain", "theodicy", "why-bad-things-happen", "affliction", "trials"]},
+    {"slug": "divine-silence", "category": "suffering-justice", "labels": {"en": "When God Feels Silent or Absent", "zh-HK": "感到神沉默與缺席"}, "aliases": ["gods-silence", "unanswered-prayer", "spiritual-dryness", "hiddenness-of-god", "feeling-abandoned"]},
+    {"slug": "waiting-delay", "category": "suffering-justice", "labels": {"en": "Long Waiting & Delayed Promises", "zh-HK": "漫長等候與應許遲延"}, "aliases": ["waiting", "patience", "delay", "impatience", "in-between", "endurance"]},
+    {"slug": "injustice-oppression", "category": "suffering-justice", "labels": {"en": "Systemic Injustice & Oppression", "zh-HK": "制度不公與壓迫"}, "aliases": ["injustice", "oppression", "social-justice", "tyranny", "corrupt-system", "unfairness"]},
+    {"slug": "marginalized-poor", "category": "suffering-justice", "labels": {"en": "Care for the Poor & Vulnerable", "zh-HK": "關顧貧弱與邊緣群體"}, "aliases": ["poor", "poverty", "marginalized", "vulnerable", "widows-orphans", "outcast", "dignity"]},
+    {"slug": "illness-frailty", "category": "suffering-justice", "labels": {"en": "Illness, Disability & Bodily Frailty", "zh-HK": "病患、軟弱與身體有限"}, "aliases": ["illness", "sickness", "healing", "chronic-pain", "disability", "aging", "mortality-health"]},
+    {"slug": "crisis-collapse", "category": "suffering-justice", "labels": {"en": "Sudden Crisis & Collapse of Security", "zh-HK": "突發危機與安全感崩塌"}, "aliases": ["crisis", "disaster", "upheaval", "instability", "exile", "displacement", "economic-collapse"]},
+    {"slug": "persecution-cost", "category": "suffering-justice", "labels": {"en": "Paying the Cost for Conviction", "zh-HK": "堅持信念的代價與逼迫"}, "aliases": ["persecution", "opposition", "cost-of-conviction", "standing-alone", "hostility"]},
+    {"slug": "wicked-prospering", "category": "suffering-justice", "labels": {"en": "When Wrongdoers Seem to Win", "zh-HK": "惡人享通與公義遲來"}, "aliases": ["prosperity-of-wicked", "unfair-outcomes", "cynicism", "moral-outrage"]},
+    {"slug": "lament-honest-pain", "category": "suffering-justice", "labels": {"en": "Honest Lament & Protesting Pain", "zh-HK": "誠實哀告與向神申訴"}, "aliases": ["lament", "crying-out", "raw-honesty", "protest-prayer", "grief-prayer"]},
+    {"slug": "violence-retaliation", "category": "suffering-justice", "labels": {"en": "Breaking Cycles of Violence & Revenge", "zh-HK": "打破以暴易暴與報復循環"}, "aliases": ["violence", "revenge", "retaliation", "non-retaliation", "escalation"]},
+    {"slug": "environmental-care", "category": "suffering-justice", "labels": {"en": "Creation Care & Ecological Responsibility", "zh-HK": "受造界關顧與生態責任"}, "aliases": ["environment", "ecology", "earth-care", "land-stewardship"]},
+
+    {"slug": "religious-hypocrisy", "category": "spiritual-tension", "labels": {"en": "Religious Hypocrisy & Hollow Ritual", "zh-HK": "宗教形式與表裡不一"}, "aliases": ["hypocrisy", "legalism", "performative-religion", "empty-ritual", "pharisee", "external-compliance"]},
+    {"slug": "doubt-honest-questions", "category": "spiritual-tension", "labels": {"en": "Doubt & Honest Questions", "zh-HK": "懷疑與誠實發問"}, "aliases": ["doubt", "skepticism", "questioning", "deconstruction", "unbelief", "wrestling-with-god"]},
+    {"slug": "prayer-honesty", "category": "spiritual-tension", "labels": {"en": "Authentic Prayer vs. Formula", "zh-HK": "真實禱告與跳出套話"}, "aliases": ["authentic-prayer", "intercession", "persistence-in-prayer", "spiritual-routine"]},
+    {"slug": "idolatry-false-security", "category": "spiritual-tension", "labels": {"en": "Modern Idols & False Security", "zh-HK": "現代偶像與虛假安全感"}, "aliases": ["idolatry", "false-security", "self-reliance", "functional-saviors", "trusting-wealth"]},
+    {"slug": "repentance-turning", "category": "spiritual-tension", "labels": {"en": "Genuine Repentance & Course Correction", "zh-HK": "真實悔改與轉向"}, "aliases": ["repentance", "confession", "turning-back", "owning-mistakes", "restitution"]},
+    {"slug": "grace-vs-merit", "category": "spiritual-tension", "labels": {"en": "Grace vs. Earning Approval", "zh-HK": "恩典與靠表現換取接納"}, "aliases": ["self-righteousness", "earning-favor", "meritocracy", "perfectionism", "performance-religion"]},
+    {"slug": "costly-divine-love", "category": "spiritual-tension", "labels": {"en": "Costly Divine Love & Pursuit", "zh-HK": "重價神愛與主動尋找"}, "aliases": ["unearned-love", "sacrificial-love", "divine-pursuit", "costly-grace", "self-giving-love"]},
+    {"slug": "father-adoption", "category": "spiritual-tension", "labels": {"en": "Father's Heart & Adoption", "zh-HK": "天父心腸與兒女身分"}, "aliases": ["adoption", "sonship", "beloved-child", "fathers-embrace", "prodigal-welcome"]},
+    {"slug": "covenant-faithfulness", "category": "spiritual-tension", "labels": {"en": "Covenant Faithfulness & Steadfast Love", "zh-HK": "立約信實與不離棄"}, "aliases": ["steadfast-love", "covenant-loyalty", "unfailing-mercy", "faithful-promise"]},
+    {"slug": "restorative-discipline", "category": "spiritual-tension", "labels": {"en": "Restorative Discipline & Return", "zh-HK": "挽回式管教與歸回"}, "aliases": ["loving-discipline", "corrective-mercy", "hedging-in", "calling-back"]},
+    {"slug": "compassion-for-weak", "category": "suffering-justice", "labels": {"en": "Divine Compassion for the Weak", "zh-HK": "天父對軟弱者的憐憫"}, "aliases": ["god-defends-weak", "tender-mercy", "protective-law", "shelter-for-broken"]},
+    {"slug": "spiritual-complacency", "category": "spiritual-tension", "labels": {"en": "Spiritual Complacency & Drift", "zh-HK": "靈性麻木與溫水煮蛙"}, "aliases": ["complacency", "lukewarm", "apathy", "spiritual-drift", "hardened-heart", "stubbornness"]},
+    {"slug": "false-teaching-discernment", "category": "spiritual-tension", "labels": {"en": "Discerning Manipulation & False Voices", "zh-HK": "分辨屬靈操控與錯誤教導"}, "aliases": ["false-teaching", "spiritual-abuse", "manipulation", "deception", "echo-chamber", "prosperity-gospel"]},
+    {"slug": "unmet-expectations", "category": "spiritual-tension", "labels": {"en": "Shattered Expectations of God", "zh-HK": "對神預期落空"}, "aliases": ["disappointment-with-god", "unmet-expectations", "messiah-expectations", "revising-assumptions"]},
+    {"slug": "hearing-vs-doing", "category": "spiritual-tension", "labels": {"en": "Head Knowledge vs. Lived Action", "zh-HK": "知行落差與只聽不行"}, "aliases": ["head-knowledge", "action", "practicing-faith", "theory-vs-practice", "cheap-talk"]},
+    {"slug": "hidden-motives", "category": "spiritual-tension", "labels": {"en": "Examining Hidden Motives", "zh-HK": "省察隱藏動機"}, "aliases": ["motives", "mixed-motives", "ulterior-motives", "heart-examination", "sincerity"]},
+    {"slug": "weakness-strength", "category": "spiritual-tension", "labels": {"en": "Strength Through Weakness & Limitation", "zh-HK": "軟弱與有限中的力量"}, "aliases": ["weakness", "vulnerability", "inadequacy", "limitations", "human-frailty"]},
+    {"slug": "remembering-amnesia", "category": "spiritual-tension", "labels": {"en": "Spiritual Amnesia & Remembering", "zh-HK": "健忘與記念過往恩典"}, "aliases": ["forgetfulness", "remembrance", "memory", "history-lessons", "forgetting-past"]},
+    {"slug": "judgmentalism-mercy", "category": "spiritual-tension", "labels": {"en": "Judgmentalism vs. Humble Mercy", "zh-HK": "論斷定罪與謙卑憐憫"}, "aliases": ["judgmentalism", "moral-superiority", "condemning-others", "double-standard", "hypocritical-judging"]},
+    {"slug": "superstition-magic", "category": "spiritual-tension", "labels": {"en": "Treating Faith as Lucky Charm", "zh-HK": "把信仰當護身符或交易"}, "aliases": ["superstition", "transactional-faith", "bargaining-with-god", "formula-faith"]},
+    {"slug": "costly-sacrifice", "category": "spiritual-tension", "labels": {"en": "Costly Devotion & Letting Go of Privilege", "zh-HK": "付代價的奉獻與放下特權"}, "aliases": ["sacrifice", "giving-up-privilege", "radical-generosity", "wholeheartedness"]},
+
+    {"slug": "community-division", "category": "community-mission", "labels": {"en": "Polarization & Community Division", "zh-HK": "群體撕裂與派系對立"}, "aliases": ["division", "polarization", "tribalism", "factions", "church-conflict", "sectarianism"]},
+    {"slug": "unity-diversity", "category": "community-mission", "labels": {"en": "Unity Across Differences", "zh-HK": "跨越差異的合一"}, "aliases": ["unity", "diversity", "inclusion", "ethnic-barriers", "cross-cultural", "class-divide"]},
+    {"slug": "church-hurt", "category": "community-mission", "labels": {"en": "Church Hurt & Institutional Failure", "zh-HK": "教會傷害與體制失信"}, "aliases": ["church-hurt", "religious-trauma", "institutional-failure", "clergy-failure", "disillusionment"]},
+    {"slug": "bearing-burdens", "category": "community-mission", "labels": {"en": "Mutual Care & Bearing Burdens", "zh-HK": "彼此擔當與群體互助"}, "aliases": ["mutual-support", "bearing-burdens", "fellowship", "interdependence", "hyper-individualism"]},
+    {"slug": "witness-pluralism", "category": "community-mission", "labels": {"en": "Living Faith in a Secular Culture", "zh-HK": "世俗與多元文化中的見證"}, "aliases": ["secular-culture", "pluralism", "cultural-tension", "public-witness", "exile-living"]},
+    {"slug": "politics-allegiance", "category": "community-mission", "labels": {"en": "Politics, Nationalism & Divided Loyalty", "zh-HK": "政治、權勢與忠誠衝突"}, "aliases": ["politics", "nationalism", "civil-authority", "empire", "political-idolatry", "civic-duty"]},
+    {"slug": "speaking-truth-power", "category": "community-mission", "labels": {"en": "Speaking Truth to Power", "zh-HK": "向權勢說真話"}, "aliases": ["whistleblowing", "prophetic-courage", "confronting-power", "moral-courage"]},
+    {"slug": "passing-the-baton", "category": "community-mission", "labels": {"en": "Mentoring & Passing the Baton", "zh-HK": "栽培後輩與交棒傳承"}, "aliases": ["succession", "mentoring", "leadership-transition", "empowering-others", "letting-next-gen-lead"]},
+    {"slug": "prejudice-bias", "category": "community-mission", "labels": {"en": "Overcoming Prejudice & Stereotypes", "zh-HK": "打破偏見與標籤化"}, "aliases": ["prejudice", "bias", "racism", "favoritism-class", "stereotyping", "partiality"]},
+    {"slug": "peacemaking-hostility", "category": "community-mission", "labels": {"en": "Loving Enemies & De-escalation", "zh-HK": "愛仇敵與化解敵意"}, "aliases": ["loving-enemies", "de-escalation", "hostile-environment", "bridge-building"]},
+    {"slug": "collective-responsibility", "category": "community-mission", "labels": {"en": "Complicity, Silence & Shared Responsibility", "zh-HK": "沉默共謀與群體責任"}, "aliases": ["complicity", "bystander-silence", "corporate-responsibility", "turning-blind-eye"]},
+    {"slug": "hope-in-history", "category": "community-mission", "labels": {"en": "Long-View Hope Amid Dark Times", "zh-HK": "亂世中的長遠盼望"}, "aliases": ["dark-times", "historical-anxiety", "perseverance-community", "remnant-hope"]}
+  ]
+}

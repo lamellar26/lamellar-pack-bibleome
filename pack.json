@@ -1,6 +1,6 @@
 {
   "name": "bibleome",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "requires_core": "0.2.9",
   "description": "Bibleome O/I/A inductive Bible study plate: Language-Agnostic Three-Layer Gateway with declarative locale packs, dual-machine parallel localization Ensemble, 5 deterministic verification gates, and 3-slot KAL recall."
 }

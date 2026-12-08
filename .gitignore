@@ -1,6 +1,9 @@
 __pycache__/
 *.py[cod]
-data/
+data/*
+!data/doctrine_loci.json
+!data/doctrine_tensions.json
+!data/hashtag_vocab.json
 *.db
 *.db-wal
 *.db-shm
