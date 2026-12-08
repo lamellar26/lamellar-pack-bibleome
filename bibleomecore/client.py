@@ -31,6 +31,14 @@ DEFAULT_CACHE_DB = os.path.join(
 )
 
 # Keys that contain pre-existing AI study answers or metadata — ALWAYS stripped to prevent peeking
+
+_HEB_CANTILLATION_RE = re.compile(r"[\u0591-\u05AF]")
+
+
+def strip_hebrew_cantillation(text: str) -> str:
+    """Strip Masoretic cantillation marks (U+0591-U+05AF) while keeping consonants and Niqqud."""
+    return _HEB_CANTILLATION_RE.sub("", text or "")
+
 STRIP_KEYS = frozenset({
     "ai",
     "ai_answer",
@@ -235,6 +243,28 @@ class BibleomeClient:
         except Exception:
             return {}
 
+    def get_kg_passage(self, pid: int, lang: str = "zh-HK", force_refresh: bool = False) -> dict[str, Any]:
+        """Fetch Level 0 factual KG entities & kinship/geo edges for a passage (pure CC BY 4.0)."""
+        prof = get_profile(lang)
+        try:
+            return self.fetch(
+                f"/api/kg/passage/{int(pid)}?lang={prof.api_lang}",
+                force_refresh=force_refresh,
+            )
+        except Exception:
+            return {}
+
+    def get_mesh_passage(self, pid: int, lang: str = "zh-HK", force_refresh: bool = False) -> dict[str, Any]:
+        """Fetch Project 157+158 4-Way Knowledge Mesh (Time, Contemporaries, Events, Place/Person Memory)."""
+        prof = get_profile(lang)
+        try:
+            return self.fetch(
+                f"/api/mesh/passage/{int(pid)}?lang={prof.api_lang}&include_context=1",
+                force_refresh=force_refresh,
+            )
+        except Exception:
+            return {}
+
     def get_passage_bundle(
         self,
         pid: int,
@@ -243,6 +273,8 @@ class BibleomeClient:
         include_bibleml: bool = True,
         include_chapter: bool = True,
         include_chiasm: bool = True,
+        include_kg: bool = True,
+        include_mesh: bool = True,
     ) -> dict[str, Any]:
         """Fetch complete sanitized O-layer material bundle for a passage (all SQLite-cached)."""
         group = self.get_passage(pid, lang=lang)
@@ -272,6 +304,14 @@ class BibleomeClient:
         chapter_ctx: dict[str, Any] = {}
         if include_chapter:
             chapter_ctx = self.get_chapter(b, c, lang=lang)
+        # Project 154: Level 0 factual KG (disambiguated people/places, kinship, GPS — zero Level 3 theology)
+        kg_facts: dict[str, Any] = {}
+        if include_kg:
+            kg_facts = self.get_kg_passage(pid, lang=lang)
+        # Project 157+158: 4-Way Knowledge Mesh (Time anchor, Contemporaries, Events, Place/Person Memory)
+        mesh_facts: dict[str, Any] = {}
+        if include_mesh:
+            mesh_facts = self.get_mesh_passage(pid, lang=lang)
         return {
             "passage_id": int(pid),
             "lang": get_profile(lang).code,
@@ -282,7 +322,169 @@ class BibleomeClient:
             "bibleml": bibleml,
             "chiasm": chiasm,
             "chapter": chapter_ctx,
+            "kg_facts": kg_facts,
+            "mesh_facts": mesh_facts,
         }
+
+
+def format_kg_facts_for_prompt(
+    kg_facts: dict[str, Any] | None,
+    lang: str = "zh-HK",
+    max_entities: int = 8,
+    max_edges: int = 5,
+) -> str:
+    """Format compact Level 0 factual entity disambiguation, kinship & geo hints (~140 tokens).
+
+    Strictly filters out `oia_inferred` edges so Level 0 prompt input stays 100% pure
+    authoritative STEPBible TIPNR + OpenBible.info facts (zero circular OIA feedback).
+    """
+    if not isinstance(kg_facts, dict):
+        return ""
+    ents = [e for e in (kg_facts.get("entities") or []) if isinstance(e, dict) and e.get("name")]
+    # Exclude oia_inferred edges to preserve strict one-way firewall
+    edges = [
+        e for e in (kg_facts.get("internal_edges") or [])
+        if isinstance(e, dict) and e.get("source") != "oia_inferred"
+    ]
+    if not ents:
+        return ""
+
+    is_en = str(lang or "").lower().startswith("en")
+    lines: list[str] = []
+    if is_en:
+        lines.append("## 5b. Level 0 Disambiguated People, Kinship & Geography (CC BY 4.0 Factual Context)")
+        lines.append(
+            "- Strictly objective biblical facts (STEPBible TIPNR + OpenBible.info) to prevent homonym confusion "
+            "(e.g. distinct Marys/Herods/Bethlehems/Antiochs) and ground O-layer Who/Where observations."
+        )
+    else:
+        lines.append("## 5b. Level 0 本段人物消歧、家譜與地理事實（CC BY 4.0 純事實底座）")
+        lines.append(
+            "- 嚴格客觀聖經事實（STEPBible TIPNR ＋ OpenBible.info），僅供 O 觀察（何人／何地）避免同名人物／地點混淆，"
+            "切勿超出經文作過度演繹。"
+        )
+
+    ent_bits: list[str] = []
+    for e in ents[:max_entities]:
+        nm = str(e.get("name") or "").strip()
+        kl = str(e.get("kind_label") or e.get("kind") or "").strip()
+        tags = []
+        if e.get("cross_testament"):
+            tags.append("OT+NT" if is_en else "跨約")
+        if e.get("has_gps"):
+            tags.append("GPS")
+        tag_s = f" [{', '.join(tags)}]" if tags else ""
+        br = str(e.get("brief") or "").strip()[:85]
+        if br:
+            ent_bits.append(f"{nm} ({kl}{tag_s}): {br}")
+        else:
+            ent_bits.append(f"{nm} ({kl}{tag_s})")
+    if ent_bits:
+        lbl = "Entities" if is_en else "消歧實體"
+        lines.append(f"- {lbl}: " + " ; ".join(ent_bits))
+
+    if edges:
+        rel_bits = [
+            f"{e.get('from_name','')} ({e.get('rel_label','')}) {e.get('to_name','')}"
+            for e in edges[:max_edges]
+        ]
+        lbl_r = "Verified Kinship/Geography" if is_en else "經文錨定血緣／地理"
+        lines.append(f"- {lbl_r}: " + " ; ".join(rel_bits))
+
+    return "\n".join(lines)
+
+
+def format_mesh_facts_for_prompt(
+    mesh_facts: dict[str, Any] | None,
+    lang: str = "zh-HK",
+    max_events: int = 0,
+    max_contemp: int = 4,
+    max_history: int = 3,
+) -> str:
+    """Format compact Project 157+158 O->I Historical & Contextual Bridge (~130 tokens).
+
+    STRICT HERMENEUTICAL BOUNDARY (Option B):
+      - Delivered AFTER Stage 1a Pure Text-Only O is locked, BEFORE Interpretation (I).
+      - Excludes current-passage event spoilers by default (max_events=0) so O stays 100% text-driven.
+      - Provides deterministic historical chronology (Time anchor + Contemporaries) plus strictly
+        prior canonical Place Memory & Person Memory (self-excluded) for I-layer & Stage 1.5 insight ONLY.
+    """
+    if not isinstance(mesh_facts, dict):
+        return ""
+    tl = mesh_facts.get("timeline") if isinstance(mesh_facts.get("timeline"), dict) else None
+    era_label = str(mesh_facts.get("era_label") or "").strip()
+    contemp = [c for c in (mesh_facts.get("contemporaries") or []) if isinstance(c, dict) and c.get("title")]
+    events = [e for e in (mesh_facts.get("events") or []) if isinstance(e, dict) and e.get("title")] if max_events > 0 else []
+    place_hist = [h for h in (mesh_facts.get("place_history") or []) if isinstance(h, dict) and h.get("title")]
+    person_hist = [h for h in (mesh_facts.get("person_history") or []) if isinstance(h, dict) and h.get("title")]
+
+    if not (tl or era_label or events or place_hist or person_hist):
+        return ""
+
+    is_en = str(lang or "").lower().startswith("en")
+    lines: list[str] = []
+    if is_en:
+        lines.append("## 5c. Post-O Historical & Contextual Bridge (FOR I-LAYER theses/answers/tensions & INSIGHT ONLY)")
+        lines.append(
+            "- Authoritative chronology & prior canonical memory injected AFTER pure-text O and BEFORE Interpretation (I). "
+            "STRICT FIREWALL: NEVER copy external dates or prior-book history into `observations` (O); use ONLY for `theses`, `answers`, `tensions`, and `insight`. "
+            "GROUNDING RULE: in JSON `support` arrays, cite ONLY `(b, c, v)` verses inside the current passage."
+        )
+    else:
+        lines.append("## 5c. O→I 歷史時空背景橋樑（僅供 I 解釋層 theses/answers/tensions 與洞見使用，嚴禁寫入 O 層 observations）")
+        lines.append(
+            "- 此背景於「純文本 O 觀察」完成後、進入「I 解釋」前注入（確定性年曆＋全本 66 卷地點／人物前史）。"
+            "【防火牆】嚴禁將以下主前／主後年份或跨卷前史混入 `observations`（O 層只保留本段純文本觀察）；"
+            "【硬規】JSON 之 `support` 座標只准引用本段經節。"
+        )
+
+    # 1. Time & Contemporaries
+    time_parts: list[str] = []
+    if era_label:
+        time_parts.append(era_label)
+    if tl and tl.get("title"):
+        yl = str(tl.get("year_label") or "").strip()
+        time_parts.append(f"{tl['title']} ({yl})" if yl else str(tl["title"]))
+    if time_parts:
+        lbl = "Historical Anchor" if is_en else "歷史時代座標"
+        t_line = f"- {lbl}: " + " · ".join(time_parts)
+        if contemp:
+            c_txt = ", ".join(
+                f"{c['title']} ({c['year_label']})" if c.get("year_label") else str(c["title"])
+                for c in contemp[:max_contemp]
+            )
+            clbl = "Contemporaries" if is_en else "同時代人物／帝國"
+            t_line += f" | {clbl}: {c_txt}"
+        lines.append(t_line)
+
+    # 2. Optional passage micro-events (OFF by default to prevent spoiling O)
+    if events:
+        ev_bits = []
+        for ev in events[:max_events]:
+            vs = str(ev.get("verse_span") or "").strip()
+            ttl = str(ev.get("title") or "").strip()
+            et = str(ev.get("event_type_label") or ev.get("event_type") or "").strip()
+            actors = [str(a.get("name")) for a in (ev.get("actors") or [])[:3] if isinstance(a, dict) and a.get("name")]
+            places = [str(p.get("name")) for p in (ev.get("places") or [])[:2] if isinstance(p, dict) and p.get("name")]
+            meta_parts = [p for p in (et, ", ".join(actors), "@ " + ", ".join(places) if places else "") if p]
+            tag = f" [{' | '.join(meta_parts)}]" if meta_parts else ""
+            ev_bits.append(f"({vs}) {ttl}{tag}" if vs else f"{ttl}{tag}")
+        lbl = "Passage Events" if is_en else "本段關鍵事件"
+        lines.append(f"- {lbl}: " + " ; ".join(ev_bits))
+
+    # 3. Prior canonical events at the same places (Place Memory)
+    if place_hist:
+        ph_bits = [f"{h['place']}: [{h['ref']}] {h['title']}" for h in place_hist[:max_history]]
+        lbl = "Prior Events at Same Place(s)" if is_en else "同地點更早經卷大事（地點前史）"
+        lines.append(f"- {lbl}: " + " ; ".join(ph_bits))
+
+    # 4. Prior canonical events for main actors (Person Memory)
+    if person_hist:
+        pr_bits = [f"{h['person']}: [{h['ref']}] {h['title']}" for h in person_hist[:max_history]]
+        lbl = "Prior Context for Key Figure(s)" if is_en else "主要人物先前關鍵事件"
+        lines.append(f"- {lbl}: " + " ; ".join(pr_bits))
+
+    return "\n".join(lines)
 
 
 def extract_polysemy_hints(bundle: dict[str, Any], lang: str = "zh-HK", max_items: int = 7) -> list[dict[str, Any]]:
@@ -299,8 +501,8 @@ def extract_polysemy_hints(bundle: dict[str, Any], lang: str = "zh-HK", max_item
             st = (w.get("strong") or w.get("s") or "").strip().upper()
             if not st or st in FILLER_STRONGS_HINT:
                 continue
-            sf = (w.get("surface") or w.get("w") or "").strip()
-            lm = (w.get("lemma") or w.get("l") or "").strip()
+            sf = strip_hebrew_cantillation((w.get("surface") or w.get("w") or "").strip())
+            lm = strip_hebrew_cantillation((w.get("lemma") or w.get("l") or "").strip())
             df = (w.get("definition") or "").strip()
             rec = by_strong.setdefault(st, {
                 "strong": st,
@@ -476,6 +678,97 @@ def _extract_chapter_context(bundle: dict[str, Any], is_en: bool) -> tuple[list[
     return same_zh_lines, ctx_lines
 
 
+_DOCTRINE_TENSIONS_CACHE: list[dict[str, Any]] | None = None
+
+
+def load_doctrine_tensions(tensions_path: str | None = None) -> list[dict[str, Any]]:
+    """BST0 (T3185): Load neutral church-history tension battlegrounds (cached)."""
+    global _DOCTRINE_TENSIONS_CACHE
+    if tensions_path is None and _DOCTRINE_TENSIONS_CACHE is not None:
+        return _DOCTRINE_TENSIONS_CACHE
+    cand_paths = [tensions_path] if tensions_path else [
+        os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "doctrine_tensions.json"),
+    ]
+    for p in cand_paths:
+        if p and os.path.exists(p):
+            try:
+                doc = json.load(open(p, encoding="utf-8"))
+                issues = list(doc.get("issues") or [])
+                if tensions_path is None:
+                    _DOCTRINE_TENSIONS_CACHE = issues
+                return issues
+            except Exception:
+                continue
+    return []
+
+
+def match_doctrine_tensions(
+    b: int,
+    c: int,
+    v_start: int,
+    v_end: int,
+    *,
+    max_items: int = 3,
+    tensions_path: str | None = None,
+) -> list[dict[str, Any]]:
+    """Strictly coordinate-matched lookup of neutral historical tension battlegrounds.
+    Returns [] when the passage does NOT overlap any anchor/counter ref (zero noise injection).
+    """
+    issues = load_doctrine_tensions(tensions_path)
+    if not issues:
+        return []
+
+    def _overlaps(refs: list[dict[str, Any]]) -> bool:
+        for r in refs or []:
+            if int(r.get("b", -1)) == b and int(r.get("c", -1)) == c:
+                rv0 = int(r.get("v", 0))
+                rv1 = int(r.get("v_end", rv0))
+                if not (rv1 < v_start or rv0 > v_end):
+                    return True
+        return False
+
+    matched: list[tuple[int, dict[str, Any]]] = []
+    for iss in issues:
+        is_anchor = _overlaps(iss.get("anchor_refs") or [])
+        is_counter = _overlaps(iss.get("counter_refs") or [])
+        if is_anchor or is_counter:
+            matched.append((0 if is_anchor else 1, iss))
+    matched.sort(key=lambda kv: (kv[0], kv[1].get("issue_id", "")))
+    return [iss for _, iss in matched[:max_items]]
+
+
+def format_doctrine_tension_hints(
+    matched: list[dict[str, Any]],
+    lang: str = "zh-HK",
+) -> str:
+    """Format coordinate-matched neutral tension battlegrounds with strict anti-verdict guard."""
+    if not matched:
+        return ""
+    is_en = str(lang).lower().startswith("en")
+    key = "en" if is_en else "zh-HK"
+    if is_en:
+        lines = [
+            "## 8. Neutral Church-History Exegetical Tension Hints (BST0; coordinate-matched, NO verdicts)",
+            "- These are historically documented exegetical battlegrounds overlapping this exact passage.",
+            "- Rules: NEVER adopt a verdict or preferred tradition; represent >=2 traditions fairly (steelman); "
+            "ONLY cite verses from this passage or already retrieved in Sections 4/7 (never invent external refs).",
+        ]
+    else:
+        lines = [
+            "## 8. 教會歷史中立釋經張力提示（BST0；僅按本段座標精準觸發，絕無判詞）",
+            "- 以下為教會歷史公認與本段經文重疊之真實釋經戰場，供 `tensions` 聚焦真爭論（避免生造假張力）。",
+            "- 紅線：絕不預設立場或落判詞；至少並列 2 個真實傳統立場；所有引用仍只限本段或第 4／7 節已檢索經文，切勿憑記憶補外部節號。",
+        ]
+    for iss in matched:
+        title = (iss.get("title") or {}).get(key) or (iss.get("title") or {}).get("en") or iss.get("issue_id", "")
+        framing = (iss.get("neutral_framing") or {}).get(key) or (iss.get("neutral_framing") or {}).get("en") or ""
+        trads = ", ".join(iss.get("involved_traditions") or [])
+        lines.append(f"- [{iss.get('locus','')}/{iss.get('issue_id','')}] {title} (traditions: {trads})")
+        if framing:
+            lines.append(f"  Framing: {framing}")
+    return "\n".join(lines)
+
+
 def build_o_layer_prompt(
     bundle: dict[str, Any],
     oia_rules: str = "",
@@ -483,6 +776,8 @@ def build_o_layer_prompt(
     lang: str | None = None,
     include_oia_kal: bool = True,
     oia_kal_db: str | None = None,
+    include_doctrine_tensions: bool = False,
+    locked_o: dict[str, Any] | None = None,
 ) -> str:
     """Format a sanitized Bibleome passage bundle into a self-contained O/I/A prompt."""
     prof = get_profile(lang or bundle.get("lang") or "zh-HK")
@@ -501,6 +796,28 @@ def build_o_layer_prompt(
         lines.append(f"- 詩篇／段落原題注（superscription）：{g['superscription']}")
     if g.get("turning_verse"):
         lines.append(f"- 結構轉折節（turning_verse）：v{g['turning_verse']}")
+
+    # Option B (True 2-Step Firewall): Locked Stage 1a Pure Text-Only O
+    if isinstance(locked_o, dict) and locked_o.get("observations"):
+        lines.append("")
+        if is_en:
+            lines.append("## 0. LOCKED Stage 1a Pure Text-Only O (Completed Blind — Before Historical Context)")
+            lines.append(
+                "- The `segments`, `observations`, and `layer_notes` below were produced in Stage 1a from the pure passage text ALONE "
+                "(physically isolated from external dates, timelines, and cross-book history) to guarantee 100% inductive objectivity.\n"
+                "- STAGE 1b RULE: PRESERVE these pure text-only `segments`, `observations`, and `layer_notes` intact (NEVER inject BC/AD dates "
+                "or external history into `observations`). Now build your **Interpretation (`theses`, `answers`, `tensions`, `allusion_notes`)** "
+                "and `meta`/`glossary` ON TOP of this locked O using the newly unlocked Historical Bridge (`## 5c`), KG (`## 5b`), and cross-refs (`## 4`/`## 7`). "
+                "(Leave `applications`, `insight`, and `hashtags` for Stage 1.3 + Stage 1.5.)"
+            )
+        else:
+            lines.append("## 0. 已鎖定之 Stage 1a 純文本客觀觀察（O 層盲讀成果——注入歷史背景前已完成）")
+            lines.append(
+                "- 以下 `segments`、`observations`、`layer_notes` 係於 Stage 1a 物理隔離一切外部歷史與跨卷資料下，純由本段經文與原文客觀歸納而成。\n"
+                "- 【Stage 1b 規則】請保留上述純文本 `segments`、`observations`、`layer_notes`（嚴禁喺 `observations` 混入主前／主後年份或跨卷前史）；"
+                "現在請結合剛解鎖嘅 **O→I 歷史時空橋樑（`## 5c`）**、人物地理（`## 5b`）與跨卷經文（`## 4`/`## 7`），專注深化 **`I` 解釋（`theses`/`answers`/`tensions`/`allusion_notes`）** 與 `meta`/`glossary`（`applications`/`insight`/`hashtags` 將於 Stage 1.3 神性核查後由 Stage 1.5 統一生成）。"
+            )
+        lines.append(json.dumps(locked_o, ensure_ascii=False))
     lines.extend([
         "",
         "## 1. 經文原文（和合本繁體 CUT）" if not is_en else f"## 1. Passage Text ({prof.translation_key.upper()})",
@@ -531,8 +848,8 @@ def build_o_layer_prompt(
                 continue
             toks = []
             for w in wlist:
-                sf = w.get("surface") or w.get("w") or ""
-                lm = w.get("lemma") or w.get("l") or ""
+                sf = strip_hebrew_cantillation(w.get("surface") or w.get("w") or "")
+                lm = strip_hebrew_cantillation(w.get("lemma") or w.get("l") or "")
                 st = w.get("strong") or w.get("s") or ""
                 mo = w.get("morph") or w.get("m") or ""
                 df_txt = (w.get("definition") or "").strip()
@@ -730,6 +1047,18 @@ def build_o_layer_prompt(
                 + json.dumps(xt.get("xt_texts") or {}, ensure_ascii=False)
             )
 
+    # Project 154: Level 0 Factual KG (disambiguated people, kinship, geography — zero Level 3 theology)
+    kg_txt = format_kg_facts_for_prompt(bundle.get("kg_facts"), lang=prof.code)
+    if kg_txt:
+        lines.append("")
+        lines.append(kg_txt)
+
+    # Project 157+158: 4-Way Knowledge Mesh (Time, Contemporaries, Passage Events, Place/Person Memory)
+    mesh_txt = format_mesh_facts_for_prompt(bundle.get("mesh_facts"), lang=prof.code)
+    if mesh_txt:
+        lines.append("")
+        lines.append(mesh_txt)
+
     # Questions (strictly stripped of ai_answer!)
     qs = g.get("questions") or []
     if qs:
@@ -772,6 +1101,17 @@ def build_o_layer_prompt(
         except Exception:
             pass
 
+    # BST0 (T3185): Coordinate-matched neutral historical tension hints (zero injection if no overlap)
+    if include_doctrine_tensions:
+        try:
+            dt_hits = match_doctrine_tensions(b, c, v0, v1, max_items=3)
+            bundle["doctrine_tension_hints"] = [x.get("issue_id") for x in dt_hits]
+            if dt_hits:
+                lines.append("")
+                lines.append(format_doctrine_tension_hints(dt_hits, lang=prof.code))
+        except Exception:
+            pass
+
     # OPT6: Genre-Specific Exegetical Lens (3 sharp probes matched to exact book/genre)
     lines.append("")
     lines.append("---")
@@ -788,6 +1128,6 @@ def build_o_layer_prompt(
 
     lines.append("")
     lines.append(
-        "請嚴格按照上述規則與 11 欄 JSON Schema，**不要呼叫任何工具**，直接輸出單一合法 JSON 物件（前後不要加任何說明文字）。"
+        "請嚴格按照上述規則與 10 欄純 O+I JSON Schema（本階段不輸出 applications/insight/hashtags），**不要呼叫任何工具**，直接輸出單一合法 JSON 物件（前後不要加任何說明文字）。"
     )
     return "\n".join(lines)

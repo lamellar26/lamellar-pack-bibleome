@@ -12,6 +12,7 @@ import re
 import unicodedata
 from typing import Any
 
+from .hashtags import validate_hashtags
 from .lang_profiles import ZH_SIMPLIFIED_STRICT, get_profile
 from .vocab import (
     OBS_KIND,
@@ -28,6 +29,26 @@ STRICT_GREEK_WORD_RE = re.compile(r"^[\u0370-\u03ff\u1f00-\u1fff\u0300-\u036f'�
 STRICT_HEBREW_WORD_RE = re.compile(r"^[\u0590-\u05ff\u0300-\u036f'’]+$")
 LATIN_TOKEN_RE = re.compile(r"[A-Za-z\u00c0-\u024f\u1e00-\u1eff\u0300-\u036f]{3,}")
 CODE_FENCE_RE = re.compile(r"```(?:json)?\s*(\{.*?\})\s*```", re.S | re.I)
+
+# Insight-specific quality guards (anti-academic-bloat + anti-romanized-translit)
+_INSIGHT_JARGON_EN_RE = re.compile(
+    r"\b(?:ontolog\w*|epistem\w*|somatic\w*|soteriolog\w*|typolog\w*|"
+    r"vertical[- ]horizontal|rhetorical\s+vehicle|socio-political\s+typology)\b",
+    re.I,
+)
+_INSIGHT_JARGON_ZH: tuple[str, ...] = (
+    "本體論", "認識論", "身體解剖", "類型學", "社會病理學", "縱向與橫向", "修辭載體",
+)
+# Diacritic/modifier-letter Hebrew/Greek transliterations (e.g. ṭôwb, dôwr, ʻabar, ʼivvelet, maḥmad)
+_INSIGHT_DIACRITIC_TRANSLIT_RE = re.compile(
+    r"(?:[A-Za-zʼʻʾʿ]*[\u0100-\u024f\u1e00-\u1effʼʻʾʿ][A-Za-z\u0100-\u024f\u1e00-\u1effʼʻʾʿ']*)"
+)
+_INSIGHT_BARE_TRANSLIT_RE = re.compile(
+    r"\b(?:hebel|chesed|hesed|etsah|sakal|mirmah|heser|onash|atarah|delaf|"
+    r"mashkilet|nibohal|asham|hebin|mekon|tehayye|kollo|g'mul|bayit|shalom|"
+    r"berit|ruach|nephesh|torah|agape|charis|pistis|logos|pneuma|sarx|hamartia)\b",
+    re.I,
+)
 
 # Built-in fallback glosses for common Greek/Hebrew function words (mirrors Bibleome app.py)
 _FUNC_GLOSS_ZH: dict[str, str] = {
@@ -91,19 +112,102 @@ def norm_orig(s: str) -> str:
     )
 
 
+_NEXT_KEY_RE = re.compile(r'"[A-Za-z_][A-Za-z0-9_]*"\s*:')
+
+
+def _repair_json_syntax(candidate: str) -> str:
+    """Pure-Python deterministic repair for common LLM JSON syntax slips (unescaped interior quotes,
+    raw newlines inside strings, trailing commas, and missing commas on single-line or multi-line JSON).
+    Never alters theological content; only invoked when strict json.loads() fails.
+    """
+    n = len(candidate)
+    out: list[str] = []
+    in_str = False
+    escape = False
+    i = 0
+    while i < n:
+        ch = candidate[i]
+        if not in_str:
+            if ch == '"':
+                in_str = True
+            out.append(ch)
+            i += 1
+            continue
+
+        # Inside JSON string
+        if escape:
+            out.append(ch)
+            escape = False
+            i += 1
+            continue
+        if ch == "\\":
+            out.append(ch)
+            escape = True
+            i += 1
+            continue
+        if ch == "\n":
+            out.append("\\n")
+            i += 1
+            continue
+        if ch == "\r":
+            i += 1
+            continue
+        if ch == '"':
+            j = i + 1
+            while j < n and candidate[j] in " \t\r\n":
+                j += 1
+            nxt = candidate[j] if j < n else ""
+            if nxt in ("", "}", "]", ":"):
+                in_str = False
+                out.append('"')
+            elif nxt == ",":
+                k = j + 1
+                while k < n and candidate[k] in " \t\r\n":
+                    k += 1
+                ac = candidate[k] if k < n else ""
+                valid_after_comma = (
+                    ac in ('"', "{", "[", "-", "}", "]")
+                    or ac.isdigit()
+                    or candidate.startswith("true", k)
+                    or candidate.startswith("false", k)
+                    or candidate.startswith("null", k)
+                )
+                if valid_after_comma:
+                    in_str = False
+                    out.append('"')
+                else:
+                    out.append('\\"')
+            elif nxt == '"' and _NEXT_KEY_RE.match(candidate, j):
+                # Missing comma on single-line JSON before next object key: `"val" "next_key":`
+                in_str = False
+                out.append('",')
+            else:
+                # Interior unescaped ASCII double-quote inside prose string
+                out.append('\\"')
+            i += 1
+            continue
+        out.append(ch)
+        i += 1
+
+    fixed = "".join(out)
+    # 1) Trailing comma before } or ]
+    fixed = re.sub(r",(\s*[}\]])", r"\1", fixed)
+    # 2) Missing comma at end of line before next JSON key or object/string element
+    fixed = re.sub(r'(["}\]]|\btrue|\bfalse|\bnull|\d)(\s*\n\s*)(["{\[])', r'\1,\2\3', fixed)
+    # 3) Missing comma on single line between closing } / ] and next key or object/array
+    fixed = re.sub(r'([}\]])(\s*)(?="[A-Za-z_][A-Za-z0-9_]*"\s*:|[{\[])', r'\1,\2', fixed)
+    return fixed
+
+
 def _try_parse_json_lenient(candidate: str) -> tuple[dict[str, Any] | None, str | None]:
-    """Parse JSON strictly first; if control-char or single-comma typo, apply safe structural repair."""
+    """Parse JSON strictly first; if control-char, unescaped interior quote, or missing-comma typo, apply safe structural repair."""
     try:
         obj = json.loads(candidate, strict=False)
         if isinstance(obj, dict):
             return obj, None
         return None, f"頂層必須係 JSON 物件，實際係 {type(obj).__name__}"
     except json.JSONDecodeError as err:
-        # Safe structural-only repairs (never alters theological prose):
-        # 1) Trailing comma before } or ]
-        fixed = re.sub(r",(\s*[}\]])", r"\1", candidate)
-        # 2) Missing comma at end of line before next JSON key or object/string element
-        fixed = re.sub(r'(["}\]]|\btrue|\bfalse|\bnull|\d)(\s*\n\s*)(["{\[])', r'\1,\2\3', fixed)
+        fixed = _repair_json_syntax(candidate)
         if fixed != candidate:
             try:
                 obj = json.loads(fixed, strict=False)
@@ -131,6 +235,8 @@ def normalize_oia_format(data: dict[str, Any]) -> dict[str, Any]:
 
 
 def extract_json_object(text: str) -> tuple[dict[str, Any] | None, str | None]:
+    if isinstance(text, str):
+        text = text.replace("\\rightarrow", "→").replace("\rightarrow", "→").replace("\r" + "ightarrow", "→")
     """Parse raw JSON or a ```json ... ``` fenced block from model output."""
     if isinstance(text, dict):
         return normalize_oia_format(text), None
@@ -311,6 +417,13 @@ def _iter_prose_strings(data: dict[str, Any]) -> list[tuple[str, str]]:
             for k in ("for_whom", "principle", "question"):
                 if isinstance(item.get(k), str):
                     out.append((f"applications[{idx}].{k}", item[k]))
+    ins = data.get("insight")
+    if isinstance(ins, dict):
+        for k in ("headline", "body"):
+            if isinstance(ins.get(k), str):
+                out.append((f"insight.{k}", ins[k]))
+    elif isinstance(ins, str):
+        out.append(("insight", ins))
     for idx, item in enumerate(data.get("allusion_notes") or []):
         if isinstance(item, dict) and isinstance(item.get("note"), str):
             out.append((f"allusion_notes[{idx}].note", item["note"]))
@@ -337,6 +450,9 @@ def check_oia_json(
     strict_all_questions: bool = True,
     require_glossary_coverage: bool = True,
     min_tension_reading_chars: int | None = None,
+    require_insight: bool = False,
+    require_hashtags: bool = False,
+    require_applications: bool = True,
 ) -> dict[str, Any]:
     """Run all 5 deterministic O/I/A gates (language-profile driven) and return a structured report."""
     prof = get_profile(lang or bundle.get("lang") or "zh-HK")
@@ -360,6 +476,8 @@ def check_oia_json(
 
     # ── Gate 1: JSON Schema & Question-Answer Completeness ──
     for key in REQUIRED_TOP_KEYS:
+        if key == "applications" and not require_applications:
+            continue
         if key not in data:
             gates["gate1_schema_answers"].append(f"缺少頂層欄位 `{key}`")
 
@@ -436,6 +554,33 @@ def check_oia_json(
             if not isinstance(a, dict) or not (a.get("answer") or "").strip():
                 gates["gate1_schema_answers"].append(f"answers[{i}].answer 不可為空")
 
+    # Optional/Required `insight` (洞見) schema check — backward-compatible by default (`require_insight=False`)
+    ins = data.get("insight")
+    if ins is None:
+        if require_insight:
+            gates["gate1_schema_answers"].append(
+                "缺少頂層欄位 `insight`（必須為包含 headline、body、support 嘅物件，提煉 OIA 後全段最有汁嘅洞見）"
+            )
+    elif not isinstance(ins, dict):
+        gates["gate1_schema_answers"].append("insight 必須係物件（包含 headline、body、support）")
+    else:
+        hl = (ins.get("headline") or "").strip() if isinstance(ins.get("headline"), str) else ""
+        bd = (ins.get("body") or "").strip() if isinstance(ins.get("body"), str) else ""
+        if not hl:
+            gates["gate1_schema_answers"].append("insight.headline 不可為空")
+        is_cjk_ins = prof.code.startswith(("zh", "ja", "ko"))
+        min_ins_body = 20 if is_cjk_ins else 35
+        bd_len = len(re.sub(r"\s+", "", bd)) if is_cjk_ins else len(bd)
+        if not bd or bd_len < min_ins_body:
+            gates["gate1_schema_answers"].append(
+                f"insight.body 過短或為空（目前 {bd_len} 字，須至少 {min_ins_body} 字具體點出本段最有汁嘅解經洞見）"
+            )
+
+    # Optional/Required `hashtags` (Project 159 N-language situation tags) — backward-compatible by default
+    ht_errs = validate_hashtags(data.get("hashtags"), lang=prof.code, require=require_hashtags)
+    if ht_errs:
+        gates["gate1_schema_answers"].extend(ht_errs)
+
     # ── Gate 2: Verse & {b,c,v} Support Zero-Hallucination Check ──
     allowed_refs = collect_allowed_refs(bundle)
     b_cur, c_cur = int(g["b"]), int(g["c"])
@@ -473,6 +618,8 @@ def check_oia_json(
     for idx, item in enumerate(data.get("applications") or []):
         if isinstance(item, dict):
             _check_support_list(f"applications[{idx}]", item.get("support"))
+    if isinstance(ins, dict):
+        _check_support_list("insight", ins.get("support"))
     for idx, item in enumerate(data.get("allusion_notes") or []):
         if isinstance(item, dict):
             ref = item.get("ref")
@@ -621,9 +768,22 @@ def check_oia_json(
 
         # 2) Latin-in-prose guard (only for non-Latin scripts; off for en/es/fr!)
         # Strict alignment with Bibleome app.py check ③: only LATIN_WHITELIST is allowed (no raw translit like ĕlôhîym)
+        if allowed_strongs:
+            for st_code in re.findall(r"\b[GH]\d{1,4}\b", prose_nfc):
+                if st_code not in allowed_strongs and st_code not in seen_bad_latin:
+                    seen_bad_latin.add(st_code)
+                    gates["gate3_orig_tokens_glossary"].append(
+                        f"{path} 引用 Strong 編號 `{st_code}` 未出現於本段原文詞表（禁止憑記憶引用）"
+                    )
         if prof.ban_latin_in_prose:
             for ltok in LATIN_TOKEN_RE.findall(prose_nfc):
                 if re.fullmatch(r"[GHgh]\d{1,4}", ltok):
+                    st_code = ltok.upper()
+                    if allowed_strongs and st_code not in allowed_strongs and st_code not in seen_bad_latin:
+                        seen_bad_latin.add(st_code)
+                        gates["gate3_orig_tokens_glossary"].append(
+                            f"{path} 引用 Strong 編號 `{st_code}` 未出現於本段原文詞表（禁止憑記憶引用）"
+                        )
                     continue
                 nl = norm_orig(ltok)
                 if nl in LATIN_WHITELIST:
@@ -720,7 +880,9 @@ def check_oia_json(
 
     # ── Gate 5: Anti-Preachiness Linter + Translation Divergence Check ──
     apps = data.get("applications")
-    if not isinstance(apps, list) or len(apps) < 2:
+    if apps is None and not require_applications:
+        pass
+    elif not isinstance(apps, list) or len(apps) < 2:
         gates["gate5_anti_preach_divergence"].append(
             f"applications 至少需要 2 條，實際只有 {len(apps) if isinstance(apps, list) else 0} 條"
         )
@@ -729,8 +891,13 @@ def check_oia_json(
             if not isinstance(a, dict):
                 gates["gate5_anti_preach_divergence"].append(f"applications[{i}] 必須係物件")
                 continue
-            q_txt = (a.get("question") or "").strip()
-            p_txt = (a.get("principle") or "").strip()
+            fw_txt = (a.get("for_whom") or "").strip() if isinstance(a.get("for_whom"), str) else ""
+            q_txt = (a.get("question") or "").strip() if isinstance(a.get("question"), str) else ""
+            p_txt = (a.get("principle") or "").strip() if isinstance(a.get("principle"), str) else ""
+            if not fw_txt:
+                gates["gate5_anti_preach_divergence"].append(f"applications[{i}].for_whom 不可為空")
+            if not p_txt:
+                gates["gate5_anti_preach_divergence"].append(f"applications[{i}].principle 不可為空")
             if not q_txt or q_txt[-1] not in ("?", "？"):
                 gates["gate5_anti_preach_divergence"].append(
                     f"applications[{i}].question 必須以開放式問號（?／？）結尾：{q_txt!r}"
@@ -742,6 +909,68 @@ def check_oia_json(
                         gates["gate5_anti_preach_divergence"].append(
                             f"applications[{i}].{field_name} 含說教指令句「{pat.strip()}」，請改為開放式反思"
                         )
+
+    if isinstance(ins, dict):
+        for field_name in ("headline", "body"):
+            txt = (ins.get(field_name) or "").strip() if isinstance(ins.get(field_name), str) else ""
+            if not txt:
+                continue
+            low = txt.lower()
+            for pat in prof.preachy_patterns:
+                if pat in txt or pat in low:
+                    gates["gate5_anti_preach_divergence"].append(
+                        f"insight.{field_name} 含說教指令句「{pat.strip()}」，請聚焦文本解經洞見而非說教"
+                    )
+            for vp in prof.verdict_patterns:
+                if vp in txt or vp in low:
+                    gates["gate5_anti_preach_divergence"].append(
+                        f"insight.{field_name} 含裁決式語氣「{vp}」，請改以文本依據陳述洞見"
+                    )
+            # Rule 1: Ban pretentious academic jargon in insight
+            mj = _INSIGHT_JARGON_EN_RE.search(txt)
+            if mj:
+                gates["gate5_anti_preach_divergence"].append(
+                    f"insight.{field_name} 含過度學院腔詞彙「{mj.group(0)}」，請改用具體、有畫面、普通讀者一睇就明嘅直白文字"
+                )
+            for jz in _INSIGHT_JARGON_ZH:
+                if jz in txt:
+                    gates["gate5_anti_preach_divergence"].append(
+                        f"insight.{field_name} 含生硬學院黑話「{jz}」，請改用具體、直白、有畫面嘅日常繁體中文"
+                    )
+            # Rule 3: Ban romanized Hebrew/Greek transliterations in insight (even in EN!)
+            mt_d = _INSIGHT_DIACRITIC_TRANSLIT_RE.search(txt)
+            if mt_d and len(mt_d.group(0).strip("ʼʻʾʿ'")) >= 3:
+                gates["gate5_anti_preach_divergence"].append(
+                    f"insight.{field_name} 含拉丁音譯「{mt_d.group(0)}」，請改用純目標語言或本段實際出現並已入 glossary 嘅希伯來／希臘原文字"
+                )
+            mt_b = _INSIGHT_BARE_TRANSLIT_RE.search(txt)
+            if mt_b:
+                gates["gate5_anti_preach_divergence"].append(
+                    f"insight.{field_name} 含拉丁音譯「{mt_b.group(0)}」，請改用純目標語言或本段實際出現並已入 glossary 嘅希伯來／希臘原文字"
+                )
+
+        # Rule 2: Prevent insight.body from merely recycling meta.principle
+        if isinstance(meta, dict):
+            mp_raw = str(meta.get("principle") or "").strip()
+            ib_raw = str(ins.get("body") or "").strip()
+            if mp_raw and ib_raw:
+                is_cjk_dup = prof.code.startswith(("zh", "ja", "ko"))
+                if is_cjk_dup:
+                    mp_c = re.sub(r"[\s，。、；：！？「」『』（）()]+", "", mp_raw)
+                    ib_c = re.sub(r"[\s，。、；：！？「」『』（）()]+", "", ib_raw)
+                    mp_bg = {mp_c[k : k + 2] for k in range(max(0, len(mp_c) - 1))}
+                    ib_bg = {ib_c[k : k + 2] for k in range(max(0, len(ib_c) - 1))}
+                    overlap = (len(mp_bg & ib_bg) / len(mp_bg)) if mp_bg else 0.0
+                    is_dup = (len(mp_c) >= 12 and mp_c in ib_c) or (len(mp_bg) >= 8 and overlap >= 0.72)
+                else:
+                    mp_w = set(re.findall(r"[a-z]{3,}", mp_raw.lower()))
+                    ib_w = set(re.findall(r"[a-z]{3,}", ib_raw.lower()))
+                    overlap = (len(mp_w & ib_w) / len(mp_w)) if mp_w else 0.0
+                    is_dup = (len(mp_raw) >= 24 and mp_raw.lower() in ib_raw.lower()) or (len(mp_w) >= 6 and overlap >= 0.75)
+                if is_dup:
+                    gates["gate5_anti_preach_divergence"].append(
+                        "insight.body 過於重覆 meta.principle，請挖出「表面讀會以為 A，細睇原文／結構其實係 B」嘅反直覺落差"
+                    )
 
     xt_map = {int(x["v"]): set((x.get("xt_texts") or {}).keys()) for x in (g.get("xt_verses") or []) if "v" in x}
     divs = data.get("divergence_notes")
@@ -807,6 +1036,7 @@ def autofill_missing_glossary(
     # 1) Build passage word index from verses_detail
     # norm_form -> {"orig": str, "strong": str, "zh_spans": list[str], "definition": str}
     word_by_norm: dict[str, dict[str, Any]] = {}
+    word_by_strong: dict[str, dict[str, Any]] = {}
     forms: list[tuple[str, str]] = []
     for vd in (bundle.get("verses_detail") or {}).values():
         for w in vd.get("words") or []:
@@ -830,6 +1060,8 @@ def autofill_missing_glossary(
                     rec["zh_spans"].append(zspan)
                 if defn and not rec["definition"]:
                     rec["definition"] = defn
+                if st not in word_by_strong:
+                    word_by_strong[st] = rec
                 forms.append((nf, nf))
 
     if not word_by_norm:
@@ -884,18 +1116,26 @@ def autofill_missing_glossary(
         glossary = []
         data["glossary"] = glossary
 
+    added: list[str] = []
     gloss_norms: set[str] = set()
     gloss_strongs: set[str] = set()
     for entry in glossary:
         if not isinstance(entry, dict):
             continue
         st_e = (entry.get("strong") or "").strip().upper()
+        orig_e = unicodedata.normalize("NFC", (entry.get("orig") or "").strip())
+        # Deterministically snap corrupted Hebrew/Greek glossary orig (e.g., Arabic-letter drift)
+        # back to the exact verified WLC/OpenGNT passage token when Strong's number is valid.
+        if st_e and st_e in word_by_strong:
+            if (not is_strict_orig_word(orig_e)) or (norm_orig(orig_e) not in word_by_norm):
+                canonical_orig = word_by_strong[st_e]["orig"]
+                entry["orig"] = canonical_orig
+                orig_e = canonical_orig
+                added.append(f"snap:{canonical_orig} ({st_e})")
         if st_e:
             gloss_strongs.add(st_e)
-        for sub in ORIG_TOKEN_RE.findall(entry.get("orig") or ""):
+        for sub in ORIG_TOKEN_RE.findall(orig_e):
             gloss_norms.add(norm_orig(sub))
-
-    added: list[str] = []
     for _path, prose in _iter_prose_strings(data):
         for tok in ORIG_TOKEN_RE.findall(unicodedata.normalize("NFC", prose)):
             if _token_in_glossary(tok, gloss_norms):

@@ -40,6 +40,7 @@ include = ["bibleomecore*"]
 "share/lamellar-pack-bibleome" = ["pack.json"]
 "share/lamellar-pack-bibleome/configs" = ["configs/bibleome.example.json"]
 "share/lamellar-pack-bibleome/locales" = ["locales/zh-HK.json", "locales/es.json", "locales/ar.json"]
+"share/lamellar-pack-bibleome/data" = ["data/doctrine_loci.json", "data/doctrine_tensions.json", "data/hashtag_vocab.json"]
 "share/lamellar-pack-bibleome/rules/en" = ["rules/en/oia_rules.md"]
 "share/lamellar-pack-bibleome/rules/zh-HK" = ["rules/zh-HK/oia_rules.md"]
 

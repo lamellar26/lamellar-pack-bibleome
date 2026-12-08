@@ -13,7 +13,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
-from bibleomecore.checker import check_oia_json, format_bounce_feedback
+import copy
+from bibleomecore.checker import autofill_missing_glossary, check_oia_json, format_bounce_feedback
+from bibleomecore.gateway import prune_excess_uncited_glossary
 from bibleomecore.client import BibleomeClient, build_o_layer_prompt
 from bibleomecore.lang_profiles import get_profile
 from bibleomecore.staging import StagingStore
@@ -224,6 +226,24 @@ def before_delivery(answer: str, ctx: dict[str, Any]) -> str | None:
     if report["passed"]:
         return None
 
+    # Avoid costly LLM bounces when 100% of remaining errors are deterministically
+    # fixable by autofill_missing_glossary (e.g., Arabic-letter drift in Hebrew glossary orig).
+    if isinstance(report.get("parsed"), dict):
+        trial = copy.deepcopy(report["parsed"])
+        _did_fix = bool(autofill_missing_glossary(trial, bundle, lang=o["lang"]))
+        _did_prune = bool(prune_excess_uncited_glossary(trial, bundle=bundle))
+        if _did_fix or _did_prune:
+            rep2 = check_oia_json(
+                trial,
+                bundle,
+                lang=o["lang"],
+                strict_all_questions=o["strict_all_questions"],
+                require_glossary_coverage=o["require_glossary_coverage"],
+            )
+            if rep2["passed"]:
+                st["last_report"] = rep2
+                return None
+
     bounces = int(st.get("bounces", 0))
     if bounces >= o["max_bounces"]:
         # Reached bounce cap: stop bouncing so after_delivery can log the failed_gates draft
@@ -323,6 +343,23 @@ def command(args: list[str], cfg: dict[str, Any]) -> int:
 
     print(f"Unknown subcommand: {sub}", file=sys.stderr)
     return 2
+
+
+def register(api: Any) -> None:
+    api.add_tool(BO_PASSAGE_SPEC, tool_bo_passage)
+    api.add_tool(BO_VERSE_SPEC, tool_bo_verse)
+    api.add_tool(BO_XREFS_SPEC, tool_bo_xrefs)
+    api.add_tool(BO_ALLUSIONS_SPEC, tool_bo_allusions)
+    api.on("before_task", before_task)
+    api.on("before_delivery", before_delivery)
+    api.on("after_delivery", after_delivery)
+    api.add_command("bibleome", command, "Bibleome O/I/A study plate: cache, prompt, check, staging")
+
+
+def get_duet_arbitrator(cfg: dict[str, Any] | None = None) -> Any:
+    """Optional Duet pack hook: returns Bibleome OIA arbitrator without coupling duet -> bibleome."""
+    from bibleomecore.duet_arbitrator import BibleomeDuetArbitrator
+    return BibleomeDuetArbitrator(cfg)
 
 
 def ensemble_verify(

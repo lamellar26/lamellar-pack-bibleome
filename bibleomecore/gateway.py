@@ -36,6 +36,7 @@ from .checker import (
     extract_json_object,
     norm_orig,
 )
+from .hashtags import localize_hashtags_deterministic
 
 MAX_GLOSSARY_BASE = 14
 MAX_UNCITED_GLOSSARY = 6
@@ -52,6 +53,7 @@ ALLOWED_PROSE_LATIN = {
 }
 _STRUCTURAL_SKIP_KEYS = {
     "strong", "tradition", "kind", "basis", "principle_type", "trans", "rendering", "orig", "question",
+    "slug", "category", "source",
 }
 _EN_FUNCTION_WORDS = {
     "the", "and", "that", "with", "from", "this", "which", "their", "between",
@@ -100,6 +102,226 @@ def load_locale_pack(lang: str, locales_dir: str | None = None) -> dict[str, Any
     }
 
 
+_SUPPORT_ITEM_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "b": {"type": "integer"},
+        "c": {"type": "integer"},
+        "v": {"type": "integer"},
+    },
+    "required": ["b", "c", "v"],
+}
+
+JUDGE_JSON_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "winner": {"type": "string", "enum": ["A", "B"]},
+        "reason": {"type": "string"},
+    },
+    "required": ["winner", "reason"],
+}
+
+
+def build_oia_json_schema(*, include_insight: bool = True, include_hashtags: bool = False) -> dict[str, Any]:
+    """Build a clean, Ollama-GBNF-compatible JSON Schema for 11- or 12-key OIA output."""
+    props: dict[str, Any] = {
+        "meta": {
+            "type": "object",
+            "properties": {
+                "title": {"type": "string"},
+                "principle": {"type": "string"},
+                "principle_type": {"type": "string", "enum": ["direct", "abstracted"]},
+                "sensitive": {"type": "integer"},
+            },
+            "required": ["title", "principle", "principle_type", "sensitive"],
+        },
+        "segments": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "level": {"type": "integer"},
+                    "v_start": {"type": "integer"},
+                    "v_end": {"type": "integer"},
+                    "title": {"type": "string"},
+                    "basis": {"type": "string"},
+                    "why": {"type": "string"},
+                },
+                "required": ["level", "v_start", "v_end", "title", "basis", "why"],
+            },
+        },
+        "observations": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "kind": {"type": "string"},
+                    "point": {"type": "string"},
+                    "support": {"type": "array", "items": _SUPPORT_ITEM_SCHEMA},
+                },
+                "required": ["kind", "point", "support"],
+            },
+        },
+        "layer_notes": {
+            "type": "object",
+            "properties": {
+                "cues": {"type": "string"},
+                "seven": {"type": "string"},
+                "repeats": {"type": "string"},
+            },
+            "required": ["cues", "seven", "repeats"],
+        },
+        "theses": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "claim": {"type": "string"},
+                    "support": {"type": "array", "items": _SUPPORT_ITEM_SCHEMA},
+                },
+                "required": ["claim", "support"],
+            },
+        },
+        "answers": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "question": {"type": "string"},
+                    "answer": {"type": "string"},
+                    "support": {"type": "array", "items": _SUPPORT_ITEM_SCHEMA},
+                },
+                "required": ["question", "answer", "support"],
+            },
+        },
+        "tensions": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "issue": {"type": "string"},
+                    "positions": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "tradition": {"type": "string"},
+                                "reading": {"type": "string"},
+                                "support": {"type": "array", "items": _SUPPORT_ITEM_SCHEMA},
+                            },
+                            "required": ["tradition", "reading", "support"],
+                        },
+                    },
+                },
+                "required": ["issue", "positions"],
+            },
+        },
+        "applications": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "for_whom": {"type": "string"},
+                    "principle": {"type": "string"},
+                    "question": {"type": "string"},
+                    "support": {"type": "array", "items": _SUPPORT_ITEM_SCHEMA},
+                },
+                "required": ["for_whom", "principle", "question", "support"],
+            },
+        },
+        "allusion_notes": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "ref": _SUPPORT_ITEM_SCHEMA,
+                    "note": {"type": "string"},
+                },
+                "required": ["ref", "note"],
+            },
+        },
+        "divergence_notes": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "v": {"type": "integer"},
+                    "note": {"type": "string"},
+                    "readings": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "trans": {"type": "array", "items": {"type": "string"}},
+                                "rendering": {"type": "string"},
+                                "represents": {"type": "string"},
+                            },
+                            "required": ["trans", "rendering", "represents"],
+                        },
+                    },
+                },
+                "required": ["v", "note", "readings"],
+            },
+        },
+        "glossary": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "orig": {"type": "string"},
+                    "strong": {"type": "string"},
+                    "zh": {"type": "string"},
+                },
+                "required": ["orig", "strong", "zh"],
+            },
+        },
+    }
+    req = [
+        "meta", "segments", "observations", "layer_notes", "theses",
+        "answers", "tensions", "applications", "allusion_notes",
+        "divergence_notes", "glossary",
+    ]
+    if include_insight:
+        props["insight"] = {
+            "type": "object",
+            "properties": {
+                "headline": {"type": "string"},
+                "body": {"type": "string"},
+                "support": {"type": "array", "items": _SUPPORT_ITEM_SCHEMA},
+            },
+            "required": ["headline", "body", "support"],
+        }
+        req.insert(8, "insight")
+    if include_hashtags:
+        props["hashtags"] = {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "slug": {"type": "string"},
+                    "label": {"type": "string"},
+                    "source": {"type": "string", "enum": ["application", "insight", "both"]},
+                    "why": {"type": "string"},
+                },
+                "required": ["slug", "label", "source", "why"],
+            },
+        }
+        req.append("hashtags")
+    return {"type": "object", "properties": props, "required": req}
+
+
+def _call_llm(
+    caller: Callable[..., str],
+    messages: list[dict[str, str]],
+    *,
+    json_schema: dict[str, Any] | None = None,
+) -> str:
+    """Invoke a caller, passing Ollama Structured Output `json_schema` only when supported."""
+    if json_schema is not None and getattr(caller, "_supports_schema", False):
+        return caller(messages, json_schema=json_schema)
+    return caller(messages)
+
+
 def make_llm_caller(
     *,
     api_url: str,
@@ -108,35 +330,45 @@ def make_llm_caller(
     retries: int = 3,
     think: bool = False,
     json_mode: bool = True,
-) -> Callable[[list[dict[str, str]]], str]:
-    """Create a resilient caller for Ollama native /api/chat or OpenAI-compatible /v1/chat/completions."""
+    temperature: float = 0.12,
+    max_tokens: int = 8192,
+) -> Callable[..., str]:
+    """Create a resilient caller for Ollama native /api/chat or OpenAI-compatible /v1/chat/completions.
+
+    Supports per-call Ollama Structured Output `json_schema` with automatic fallback to `"json"` on HTTP 400.
+    """
     is_openai = api_url.rstrip("/").endswith("/chat/completions")
 
-    def _call(messages: list[dict[str, str]]) -> str:
-        if is_openai:
-            payload: dict[str, Any] = {
-                "model": model,
-                "messages": messages,
-                "temperature": 0.2,
-                "max_tokens": 6144,
-                "stream": False,
-            }
-            if json_mode:
-                payload["response_format"] = {"type": "json_object"}
-        else:
-            payload = {
-                "model": model,
-                "messages": messages,
-                "think": think,
-                "stream": False,
-                "options": {"temperature": 0.2, "num_predict": 6144},
-            }
-            if json_mode:
-                payload["format"] = "json"
-
-        raw_body = json.dumps(payload).encode("utf-8")
+    def _call(
+        messages: list[dict[str, str]],
+        *,
+        json_schema: dict[str, Any] | None = None,
+    ) -> str:
+        use_schema = json_schema if (json_mode and not is_openai) else None
         last_err: Exception | None = None
         for attempt in range(retries):
+            if is_openai:
+                payload: dict[str, Any] = {
+                    "model": model,
+                    "messages": messages,
+                    "temperature": temperature,
+                    "max_tokens": max_tokens,
+                    "stream": False,
+                }
+                if json_mode:
+                    payload["response_format"] = {"type": "json_object"}
+            else:
+                payload = {
+                    "model": model,
+                    "messages": messages,
+                    "think": think,
+                    "stream": False,
+                    "options": {"temperature": temperature, "num_predict": max_tokens},
+                }
+                if json_mode:
+                    payload["format"] = use_schema if use_schema is not None else "json"
+
+            raw_body = json.dumps(payload).encode("utf-8")
             req = urllib.request.Request(
                 api_url,
                 data=raw_body,
@@ -150,12 +382,17 @@ def make_llm_caller(
                 return str(msg.get("content") or "").strip()
             except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError) as e:
                 last_err = e
+                # If Ollama rejects a complex JSON schema with HTTP 400, seamlessly fall back to format="json"
+                if isinstance(e, urllib.error.HTTPError) and e.code == 400 and use_schema is not None:
+                    use_schema = None
+                    continue
                 if isinstance(e, urllib.error.HTTPError) and e.code not in (429, 500, 502, 503, 504):
                     raise
                 if attempt + 1 < retries:
                     time.sleep([5, 15, 30][min(attempt, 2)])
         raise last_err if last_err is not None else RuntimeError("LLM call failed")
 
+    setattr(_call, "_supports_schema", True)
     return _call
 
 
@@ -277,27 +514,55 @@ def check_locale_purity(obj: dict[str, Any], locale: dict[str, Any]) -> list[str
     return leaks
 
 
-def prune_excess_uncited_glossary(data: dict[str, Any]) -> int:
-    """Keep 100% of prose-cited glossary entries and trim excess uncited entries within checker caps."""
+def prune_excess_uncited_glossary(data: dict[str, Any], bundle: dict[str, Any] | None = None) -> int:
+    """Keep 100% of prose-cited glossary entries (matched by BOTH surface/lemma form AND Strong's ID)
+    and trim only genuinely uncited entries within checker caps.
+    """
     glossary = data.get("glossary")
     if not isinstance(glossary, list) or not glossary:
         return 0
+    # Build norm_orig(surface|lemma) -> Strong's ID map from bundle so inflected Hebrew/Greek surface
+    # forms (e.g. וַיֹּ֣אמֶר) never cause their lemma glossary entry (אָמַר / H559) to be misclassified as uncited!
+    form_to_strongs: dict[str, set[str]] = {}
+    if isinstance(bundle, dict):
+        for vd in (bundle.get("verses_detail") or {}).values():
+            if not isinstance(vd, dict):
+                continue
+            for w in (vd.get("words") or []):
+                if not isinstance(w, dict):
+                    continue
+                st = str(w.get("strong") or w.get("s") or "").strip().upper()
+                if not st:
+                    continue
+                for k in ("surface", "w", "lemma", "l"):
+                    raw_f = str(w.get(k) or "").strip()
+                    if raw_f:
+                        nf = norm_orig(raw_f)
+                        if nf:
+                            form_to_strongs.setdefault(nf, set()).add(st)
+
     prose_orig_norms: set[str] = set()
+    prose_strongs: set[str] = set()
     for _, prose in _iter_prose_strings(data):
         for tok in ORIG_TOKEN_RE.findall(prose):
-            prose_orig_norms.add(norm_orig(tok))
+            nt = norm_orig(tok)
+            prose_orig_norms.add(nt)
+            if nt in form_to_strongs:
+                prose_strongs.update(form_to_strongs[nt])
     cited: list[dict[str, Any]] = []
     uncited: list[dict[str, Any]] = []
     for entry in glossary:
         if not isinstance(entry, dict):
             continue
         orig_w = (entry.get("orig") or "").strip()
+        st_e = str(entry.get("strong") or "").strip().upper()
         subs = ORIG_TOKEN_RE.findall(orig_w)
-        if any(_token_in_glossary(sub, prose_orig_norms) for sub in subs):
+        is_cited = (st_e and st_e in prose_strongs) or any(_token_in_glossary(sub, prose_orig_norms) for sub in subs)
+        if is_cited:
             cited.append(entry)
         else:
             uncited.append(entry)
-    cap_total = max(MAX_GLOSSARY_BASE, len(prose_orig_norms) + 4)
+    cap_total = max(MAX_GLOSSARY_BASE, len(cited) + 4)
     allowed_uncited = min(MAX_UNCITED_GLOSSARY, max(0, cap_total - len(cited)))
     kept = cited + uncited[:allowed_uncited]
     if len(kept) > cap_total:
@@ -411,6 +676,21 @@ def lock_structure_from_en(
             if q_s and q_s[-1] not in ("?", "？", "؟"):
                 za["question"] = q_s.rstrip("。.!！،") + qmark
 
+    # 7b. insight: lock support coordinates from verified English OIA
+    en_ins = en_oia.get("insight")
+    loc_ins = out.get("insight")
+    if isinstance(en_ins, dict) and isinstance(loc_ins, dict) and "support" in en_ins:
+        loc_ins["support"] = copy.deepcopy(en_ins["support"])
+
+    # 7c. hashtags (Project 159 N-language): deterministic vocab lookup for canonical slugs, lock English slug for open tags
+    en_ht = en_oia.get("hashtags")
+    if isinstance(en_ht, list) and en_ht:
+        out["hashtags"] = localize_hashtags_deterministic(
+            en_ht,
+            out.get("hashtags") if isinstance(out.get("hashtags"), list) else [],
+            lang=str(locale.get("code") or "zh-HK"),
+        )
+
     # 8. allusion_notes: lock exact ref coordinates
     en_allu = en_oia.get("allusion_notes") or []
     loc_allu = out.get("allusion_notes") or []
@@ -419,25 +699,45 @@ def lock_structure_from_en(
             if isinstance(za, dict) and isinstance(ea, dict) and "ref" in ea:
                 za["ref"] = copy.deepcopy(ea["ref"])
 
-    # 9. glossary: lock exact orig & strong from verified English OIA + concise gloss formatting
+    # 9. glossary: lock exact orig & strong from verified English OIA (works even if counts differ!) + concise gloss formatting
     en_glo = en_oia.get("glossary") or []
     loc_glo = out.get("glossary") or []
-    if isinstance(loc_glo, list) and len(loc_glo) == len(en_glo):
-        for zg, eg in zip(loc_glo, en_glo):
-            if isinstance(zg, dict) and isinstance(eg, dict):
+    if isinstance(loc_glo, list):
+        en_by_strong = {
+            str(eg.get("strong") or "").strip().upper(): eg
+            for eg in en_glo
+            if isinstance(eg, dict) and eg.get("strong")
+        }
+        en_by_norm = {
+            norm_orig(str(eg.get("orig") or "")): eg
+            for eg in en_glo
+            if isinstance(eg, dict) and eg.get("orig")
+        }
+        same_len = len(loc_glo) == len(en_glo)
+        for idx, zg in enumerate(loc_glo):
+            if not isinstance(zg, dict):
+                continue
+            eg = None
+            if same_len and isinstance(en_glo[idx], dict):
+                eg = en_glo[idx]
+            else:
+                st_z = str(zg.get("strong") or "").strip().upper()
+                no_z = norm_orig(str(zg.get("orig") or ""))
+                eg = en_by_strong.get(st_z) or en_by_norm.get(no_z)
+            if isinstance(eg, dict):
                 if "orig" in eg:
                     zg["orig"] = eg["orig"]
                 if "strong" in eg:
                     zg["strong"] = eg["strong"]
-                z_val = str(zg.get("zh") or zg.get("gloss") or "").strip()
-                if z_val:
-                    parts = [p.strip() for p in re.split(r"[、,，;；/／]+", z_val) if p.strip()]
-                    dedup: list[str] = []
-                    for p in parts:
-                        if p not in dedup:
-                            dedup.append(p)
-                    if dedup:
-                        zg["zh"] = g_sep.join(dedup[:g_max])
+            z_val = str(zg.get("zh") or zg.get("gloss") or "").strip()
+            if z_val:
+                parts = [p.strip() for p in re.split(r"[、,，;；/／]+", z_val) if p.strip()]
+                dedup: list[str] = []
+                for p in parts:
+                    if p not in dedup:
+                        dedup.append(p)
+                if dedup:
+                    zg["zh"] = g_sep.join(dedup[:g_max])
 
     # 10. divergence_notes: filter strictly to valid target xt_verses + valid trans codes
     xt_map = {
@@ -472,6 +772,21 @@ def lock_structure_from_en(
     out["divergence_notes"] = clean_divs
 
     return out
+
+
+def _sanitize_source_quotes(obj: Any, *, key: str = "") -> Any:
+    """Replace interior ASCII double-quotes inside source EN prose with single quotes so local models
+    (especially Qwen) never copy unescaped ASCII `"` into localized JSON strings.
+    """
+    if key == "rendering":
+        return obj
+    if isinstance(obj, dict):
+        return {k: _sanitize_source_quotes(v, key=k) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_sanitize_source_quotes(v, key=key) for v in obj]
+    if isinstance(obj, str) and '"' in obj:
+        return obj.replace('"', "'")
+    return obj
 
 
 def build_localize_prompt(
@@ -540,8 +855,11 @@ def build_localize_prompt(
 
     latin_rule = (
         f"- **ZERO English words or Latin transliterations in {lang_code} prose**: replace any English terms, biblical place names, Hebrew/Greek grammar words, or Latin transliterations with idiomatic {native_name} or the original Hebrew/Greek script glyph from `glossary`.\n"
+        f"- **ZERO unescaped ASCII double-quotes inside prose**: NEVER put straight ASCII `\"` inside {native_name} sentences — always use native quotation marks (e.g. `「」` / `『』`) or single quotes `'` so JSON syntax never breaks.\n"
+        f"- **Consistent formal written register**: keep {native_name} consistently scholarly and publication-grade throughout ALL fields (e.g. for `zh-HK`, NEVER mix colloquial Cantonese particles like `嘅`, `點樣`, `啲` into formal Traditional Chinese).\n"
         if locale.get("forbid_latin_prose")
         else f"- **Full localization into {native_name}**: do NOT leave untranslated English clauses; retain original Hebrew/Greek glyphs where cited.\n"
+             f"- **JSON quote safety**: NEVER put unescaped ASCII `\"` inside prose strings (use single quotes `'` or typographic quotes).\n"
     )
 
     return (
@@ -550,19 +868,21 @@ def build_localize_prompt(
         f"## 1. Parallel Scripture Reference ({ref} — align all quotes, divine names, and proper nouns with {bible_name})\n{verses_txt}\n\n"
         f"## 2. Original Word -> Target Scripture Span Hints\n{span_txt}\n\n"
         f"## 3. Target System Questions (`answers[]` MUST preserve these exact question strings verbatim)\n{qs_txt}\n\n"
-        f"## 4. Target Translation Divergences (`xt_verses` — if `divergence_notes` is populated, use ONLY `v` and translation codes listed here)\n{xt_txt}\n\n"
+        f"## 4. Target Translation Divergences (`xt_verses` — IMPORTANT: when `xt_verses` is non-empty and the source EN OIA has `divergence_notes`, you MUST actively rewrite `divergence_notes` using ONLY the target `v` numbers, verbatim target `rendering` substrings, and target translation codes shown below such as `cut`/`cnv`/`rcuv`/`ccb`/`lxx` — NEVER copy English-only codes like `esv`/`web`/`asv` unless they appear below!)\n{xt_txt}\n\n"
         f"## 5. Terminology Guidance (`{lang_code}`)\n{terms_txt}\n\n"
         f"## 6. Style Examples (Anti-Translationese)\n{ex_txt}\n\n"
         f"## 7. Non-Negotiable Rules\n"
-        f"- **Zero structural changes**: keep ALL 11 top-level keys (`meta`, `segments`, `observations`, `layer_notes`, `theses`, `answers`, `tensions`, `applications`, `allusion_notes`, `divergence_notes`, `glossary`) and preserve every `b/c/v`, `strong`, `orig` Hebrew/Greek token, enum ID (`kind`, `basis`, `tradition`, `principle_type`), `segments` range, and item count.\n"
+        f"- **Zero structural changes**: keep ALL top-level keys present in the source JSON (`meta`, `segments`, `observations`, `layer_notes`, `theses`, `answers`, `tensions`, `applications`, `insight`, `hashtags`, `allusion_notes`, `divergence_notes`, `glossary`) and preserve every `b/c/v`, `strong`, `orig` Hebrew/Greek token, enum ID (`kind`, `basis`, `tradition`, `principle_type`, `slug`, `source`), `segments` range, and item count.\n"
         f"{latin_rule}"
         f"- **Title**: {locale.get('max_title_hint', 'concise scholarly title')}; NEVER append chapter/verse numbers.\n"
+        f"- **Insight (`insight`)**: when present in the source JSON, translate both `headline` and `body` into vivid, concrete, everyday {native_name} that delivers the exact counterintuitive punchline — NEVER use stiff academic translationese (e.g., NO 「本體論」「認識論」「身體解剖」「類型學」「社會病理學」「縱向與橫向」) and NEVER copy romanized transliterations like `hebel`/`chesed` (render into pure {native_name} or use an exact Hebrew/Greek glyph already in `glossary`).\n"
+        f"- **Hashtags (`hashtags`)**: when present, preserve every `slug` and `source` verbatim; translate `label` (2-6 crisp natural {native_name} words) and `why` into natural {native_name}.\n"
         f"- **Preserve exegetical depth**: keep every original-language insight and competing theological reading in full (`tensions[].positions[].reading` >= {locale.get('min_tension_chars', 30)} chars).\n"
         f"- **Applications**: open-ended reflective questions ending with `{locale.get('question_mark', '?')}`, zero imperative preaching.\n"
         f"{guidelines}\n"
         f"- **Output ONLY one compact valid JSON object** (single-line or minimal whitespace, no indentation bloat, no markdown fences, no commentary).\n\n"
         f"## 8. Verified English Gateway OIA JSON to Localize\n"
-        + json.dumps(strip_api_labels(en_oia), ensure_ascii=False)
+        + json.dumps(_sanitize_source_quotes(strip_api_labels(en_oia)), ensure_ascii=False)
     )
 
 
@@ -574,23 +894,36 @@ def backfill_missing_sections(
     *,
     llm_call: Callable[[list[dict[str, str]]], str],
 ) -> list[str]:
-    """If an LLM dropped any required top-level section (e.g. `theses`), translate ONLY missing keys and merge."""
-    req_keys = ("meta", "segments", "observations", "layer_notes", "theses", "answers", "tensions", "applications", "glossary")
+    """If an LLM dropped any required top-level section (e.g. `theses`) or wiped `divergence_notes`
+    when target `xt_verses` are available, translate/rebuild ONLY missing keys and merge.
+    """
+    req_keys = ("meta", "segments", "observations", "layer_notes", "theses", "answers", "tensions", "applications", "insight", "hashtags", "glossary")
     missing = {}
     for k in req_keys:
         ev = en_oia.get(k)
         lv = loc_obj.get(k)
         if ev and (lv is None or (isinstance(lv, (list, dict)) and len(lv) == 0)):
             missing[k] = ev
+    g = target_bundle.get("group") or {}
+    xts = g.get("xt_verses") or []
+    if en_oia.get("divergence_notes") and xts and not (loc_obj.get("divergence_notes") or []):
+        missing["divergence_notes"] = en_oia["divergence_notes"]
     if not missing:
         return []
-    g = target_bundle.get("group") or {}
     ref = g.get("ref") or f"pid={target_bundle.get('passage_id')}"
     lang_code = locale["code"]
     native_name = locale.get("native_name") or lang_code
+    xt_hint = ""
+    if "divergence_notes" in missing and xts:
+        xt_lines = "\n".join(f"- v{xt['v']}: " + json.dumps(xt.get("xt_texts") or {}, ensure_ascii=False) for xt in xts[:6])
+        xt_hint = (
+            "\nFor `divergence_notes`, you MUST use ONLY the target `v` numbers, verbatim `rendering` substrings, "
+            f"and translation codes from these target `xt_verses` (NEVER use English-only codes not listed here):\n{xt_lines}\n"
+        )
     prompt = (
         f"Your previous {native_name} (`{lang_code}`) localization of {ref} omitted these top-level keys: {list(missing.keys())}.\n"
-        f"Translate ONLY these missing keys into pure, idiomatic {native_name} (preserving all `b/c/v`, `strong`, `orig` glyphs, and item counts; zero untranslated English words).\n"
+        f"Translate ONLY these missing keys into pure, idiomatic {native_name} (preserving all `b/c/v`, `strong`, `orig` glyphs, and item counts; zero untranslated English words)."
+        f"{xt_hint}\n"
         "Output ONLY one valid JSON object containing those exact top-level keys:\n"
         + json.dumps(missing, ensure_ascii=False)
     )
@@ -641,11 +974,13 @@ def localize_oia_single(
     ]
 
     def _postprocess(obj: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any], list[str]]:
-        backfill_missing_sections(obj, en_oia, target_bundle, locale, llm_call=caller)
         obj = lock_structure_from_en(obj, en_oia, target_bundle, locale)
+        filled = backfill_missing_sections(obj, en_oia, target_bundle, locale, llm_call=caller)
+        if filled:
+            obj = lock_structure_from_en(obj, en_oia, target_bundle, locale)
         obj = apply_locale_cleanups(obj, locale)
         af = autofill_missing_glossary(obj, bundle_chk, lang=lang)
-        prune_excess_uncited_glossary(obj)
+        prune_excess_uncited_glossary(obj, bundle=bundle_chk)
         rep = check_oia_json(obj, bundle_chk, lang=lang, strict_all_questions=True, require_glossary_coverage=True)
         purity_errs = check_locale_purity(obj, locale)
         if purity_errs:
@@ -654,7 +989,11 @@ def localize_oia_single(
             rep["error_count"] = len(rep["errors"])
         return obj, rep, af
 
-    raw = caller(messages)
+    oia_schema = build_oia_json_schema(
+        include_insight=bool(en_oia.get("insight")),
+        include_hashtags=bool(en_oia.get("hashtags")),
+    )
+    raw = _call_llm(caller, messages, json_schema=oia_schema)
     parsed, parse_err = extract_json_object(raw)
     autofilled: list[str] = []
 
@@ -664,20 +1003,21 @@ def localize_oia_single(
     else:
         report = {"passed": False, "error_count": 1, "errors": [f"JSON parse failed: {parse_err}"], "parsed": None}
 
+    best_parsed, best_report = parsed, report
     repaired = False
     last_raw = raw
     for rep_round in range(max_repairs):
-        if report["passed"]:
+        if best_report["passed"]:
             break
         repaired = True
-        errs_txt = "\n".join(f"- {e}" for e in (report.get("errors") or [])[:12])
+        errs_txt = "\n".join(f"- {e}" for e in (best_report.get("errors") or [])[:12])
         wl_hint = build_repair_whitelist_hint(bundle_chk)
         repair_msg = (
             f"Your {locale.get('native_name', lang)} (`{lang}`) OIA JSON failed verification (repair round {rep_round + 1}). "
             f"Fix every issue below and output the complete single valid JSON object:\n{errs_txt}\n\n"
             "Strict reminders:\n"
-            "- Preserve ALL 11 top-level keys (never drop `theses`, `observations`, `tensions`, or `applications`).\n"
-            "- Do NOT leave untranslated English words, grammar terms, or Latin transliterations in non-Latin prose.\n"
+            "- Preserve ALL top-level keys present in the source JSON (never drop `theses`, `observations`, `tensions`, `applications`, or `insight`).\n"
+            "- Do NOT leave untranslated English words, grammar terms, or Latin transliterations (like `hebel`, `chesed`) in non-Latin prose; keep `insight` concrete and free of stiff academic jargon.\n"
             "- Never alter `b/c/v` coordinates, Strong's IDs, or verified Hebrew/Greek tokens.\n"
             f"{wl_hint}\n"
             "Output ONLY the corrected single valid JSON object."
@@ -685,18 +1025,26 @@ def localize_oia_single(
         cur_msgs = [
             messages[0],
             messages[1],
-            {"role": "assistant", "content": (json.dumps(parsed, ensure_ascii=False) if isinstance(parsed, dict) else last_raw)[:14000]},
+            {"role": "assistant", "content": (json.dumps(best_parsed, ensure_ascii=False) if isinstance(best_parsed, dict) else last_raw)[:14000]},
             {"role": "user", "content": repair_msg},
         ]
-        raw_next = caller(cur_msgs)
+        raw_next = _call_llm(caller, cur_msgs, json_schema=oia_schema)
         last_raw = raw_next
         parsed_next, parse_err_next = extract_json_object(raw_next)
         if isinstance(parsed_next, dict):
-            parsed_next, report, af_next = _postprocess(parsed_next)
+            parsed_next, report_next, af_next = _postprocess(parsed_next)
             autofilled.extend(af_next)
-            parsed = parsed_next
-        else:
-            report = {"passed": False, "error_count": 1, "errors": [f"Repair JSON parse failed: {parse_err_next}"], "parsed": None}
+            # Keep strictly best candidate (never overwrite a lower-error result with a regression!)
+            if (
+                best_parsed is None
+                or report_next.get("passed")
+                or int(report_next.get("error_count") or 999) <= int(best_report.get("error_count") or 999)
+            ):
+                best_parsed, best_report = parsed_next, report_next
+        elif best_parsed is None:
+            best_report = {"passed": False, "error_count": 1, "errors": [f"Repair JSON parse failed: {parse_err_next}"], "parsed": None}
+
+    parsed, report = best_parsed, best_report
 
     return {
         "label": label,
@@ -712,8 +1060,8 @@ def localize_oia_single(
 
 
 def _compact_for_judge(oia: dict[str, Any]) -> dict[str, Any]:
-    """Extract the prose-bearing fields for fast, focused anonymized pairwise evaluation."""
-    return {
+    """Extract the prose-bearing fields (including `insight`) for fast, focused anonymized pairwise evaluation."""
+    out: dict[str, Any] = {
         "meta": oia.get("meta"),
         "layer_notes": oia.get("layer_notes"),
         "observations": [x.get("point") for x in (oia.get("observations") or []) if isinstance(x, dict)],
@@ -728,6 +1076,13 @@ def _compact_for_judge(oia: dict[str, Any]) -> dict[str, Any]:
         ],
         "glossary": [(g.get("orig"), g.get("zh")) for g in (oia.get("glossary") or [])[:8] if isinstance(g, dict)],
     }
+    if oia.get("insight"):
+        ins = oia["insight"]
+        out["insight"] = (
+            {"headline": ins.get("headline"), "body": ins.get("body")}
+            if isinstance(ins, dict) else ins
+        )
+    return out
 
 
 def judge_localized_pair(
@@ -737,7 +1092,7 @@ def judge_localized_pair(
     target_bundle: dict[str, Any],
     locale: dict[str, Any],
     *,
-    judge_call: Callable[[list[dict[str, str]]], str],
+    judge_call: Callable[..., str],
     rng: random.Random | None = None,
 ) -> tuple[str, str]:
     """Anonymized pairwise bilingual judge (never rewrites). Returns (winner 'host'|'peer', reason)."""
@@ -756,9 +1111,10 @@ def judge_localized_pair(
         f"You are a blind bilingual Biblical exegesis judge comparing two already-verified {native_name} (`{lang_code}`) "
         f"localizations (Candidate A vs Candidate B) of the same English OIA study.\n"
         "Both candidates already passed all structural and citation checks. Choose the BETTER localization strictly on:\n"
-        "1. **Exegetical Fidelity**: preserves all original-language nuances and balanced multi-tradition arguments from the English source.\n"
-        "2. **Scripture-Register Alignment**: aligns wording, divine names, and proper nouns naturally with the target Bible verses below.\n"
-        f"3. **Native Scholarly Fluency**: reads like a native {native_name} biblical scholar, free of awkward English syntax calques or redundant phrasing.\n\n"
+        "1. **Exegetical Fidelity & Accuracy**: preserves exact theological polarity, original-language nuances, and balanced multi-tradition arguments (HEAVILY PENALIZE any reversed meaning or dropped nuance).\n"
+        "2. **Scripture-Register Alignment & Formal Consistency**: aligns wording, divine names, and biblical terms naturally with the target Bible verses below (e.g., authentic Chinese Union Version terms), maintaining a consistent formal written register (PENALIZE mixing colloquial particles like `嘅`/`點樣` into formal prose).\n"
+        "3. **Insight Punch & Vivid Plain Language**: compare `insight` (when present) and prose clarity — REWARD vivid, concrete, everyday language that delivers the counterintuitive exegetical punchline; **HEAVILY PENALIZE pretentious academic jargon** (such as `本體論`, `認識論`, `身體解剖`, `類型學`, `社會病理學`, `縱向與橫向`, `ontological`, `epistemic`, `somatic`). Do NOT reward fancy philosophy buzzwords!\n"
+        f"4. **Native Fluency**: reads like a gifted native {native_name} Bible teacher, free of awkward English syntax calques or untranslated Latin terms.\n\n"
         f"## Target Scripture ({g.get('ref', '')})\n{verses_snip}\n\n"
         "## Source English OIA (compact)\n" + json.dumps(_compact_for_judge(en_oia), ensure_ascii=False) + "\n\n"
         "## Candidate A\n" + json.dumps(_compact_for_judge(cand_a), ensure_ascii=False) + "\n\n"
@@ -766,10 +1122,14 @@ def judge_localized_pair(
         'Output ONLY one JSON object: {"winner": "A" or "B", "reason": "one concise sentence explaining why"}'
     )
     try:
-        raw = judge_call([
-            {"role": "system", "content": "You are an impartial blind judge. Output ONLY valid JSON: {\"winner\": \"A\" or \"B\", \"reason\": \"...\"}."},
-            {"role": "user", "content": prompt},
-        ])
+        raw = _call_llm(
+            judge_call,
+            [
+                {"role": "system", "content": "You are an impartial blind judge. Output ONLY valid JSON: {\"winner\": \"A\" or \"B\", \"reason\": \"...\"}."},
+                {"role": "user", "content": prompt},
+            ],
+            json_schema=JUDGE_JSON_SCHEMA,
+        )
         obj, _ = extract_json_object(raw)
         if isinstance(obj, dict):
             w = str(obj.get("winner") or "").strip().upper()

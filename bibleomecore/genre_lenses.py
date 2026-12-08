@@ -134,7 +134,7 @@ LENS_DB: dict[str, dict[str, Any]] = {
             "probes": [
                 "盯緊「聽眾分層＋衝突現場」：耶穌呢番話係對法利賽人、門徒定群眾講？係點樣反轉聽眾原本對國度／潔淨／彌賽亞嘅預期？",
                 "若為比喻或神蹟：捉住「核心反轉點（驚訝位）」，避免逐個細節過度寓意化（allegorizing），並留意行動與教導嘅呼應。",
-                "留意福音書作者嘅神學剪裁同舊約迴響（`allusions`）：作者點樣用舊約背景顯明耶穌嘅身份？",
+                "留意福音書作者嘅神學剪裁、舊約迴響（`allusions`）以及耶穌點樣透過行動、代價與接納顯明天父心腸。",
             ],
         },
         "en": {
@@ -142,7 +142,7 @@ LENS_DB: dict[str, dict[str, Any]] = {
             "probes": [
                 "Track audience and conflict setting (Pharisees vs disciples vs crowds) and how Jesus overturns their expectations of kingdom/purity/Messiah.",
                 "For parables and signs, focus on the central surprise/reversal rather than over-allegorizing minor props.",
-                "Trace how OT allusions and the evangelist's narrative framing reveal Christological identity.",
+                "Trace how OT allusions, the evangelist's framing, and Jesus' costly actions/welcome reveal both Christological identity and the Father's heart.",
             ],
         },
     },
@@ -169,7 +169,7 @@ LENS_DB: dict[str, dict[str, Any]] = {
             "name": "書信論說與語篇邏輯鏡頭",
             "probes": [
                 "先畫「語篇推理骨架（`discourse`／連接詞鏈）」：分清邊句係結論（`ἄρα`/`οὖν`）、邊句係根據（`γάρ`/`ὅτι`）、邊句係目的（`ἵνα`）或條件（`εἰ`），唔好將層層推理讀成並列散句。",
-                "嚴格區分「直述句（Indicative：神已經成就嘅身份）」同「祈使句（Imperative：信徒嘅回應）」嘅先後次序，並留意人稱轉換（我們→你們）。",
+                "嚴格區分「直述句（Indicative：神因恩慈與大愛已經成就嘅救贖事實，留意 `διὰ`/`ὅτι` 動機從句）」同「祈使句（Imperative：信徒嘅回應）」嘅先後次序，並留意人稱轉換（我們→你們）。",
                 "留意當時教會面對嘅具體處境／假設反對者，以及高頻核心神學詞（如 `πνεῦμα`/`σάρξ`/`νόμος`）喺段內嘅語義推進或爭議。",
             ],
         },
@@ -177,7 +177,7 @@ LENS_DB: dict[str, dict[str, Any]] = {
             "name": "Epistle Argument & Discourse Lens",
             "probes": [
                 "Map the discourse logic chain first (inference vs grounds vs purpose vs condition) instead of flattening layered reasoning into parallel slogans.",
-                "Distinguish indicative (what God has accomplished) from imperative (how believers respond), and track person shifts (we -> you).",
+                "Distinguish indicative (what God has accomplished — including explicit divine motive clauses like `διὰ`/`ὅτι` of mercy and love) from imperative (how believers respond), and track person shifts (we -> you).",
                 "Watch the occasional pastoral situation, rhetorical interlocutor, and semantic shifts of key theological terms across verses.",
             ],
         },

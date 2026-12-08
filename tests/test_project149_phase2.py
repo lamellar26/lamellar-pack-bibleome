@@ -249,6 +249,57 @@ class TestProject149Phase2(unittest.TestCase):
         self.assertEqual(seen_tools, [None])
         self.assertIn("Tools are DISABLED", seen_sys[0])
 
+    def test_hebrew_cantillation_stripped_and_latex_arrow_and_prose_strongs_guard(self):
+        from bibleomecore.checker import check_oia_json, extract_json_object
+        from bibleomecore.client import build_o_layer_prompt, strip_hebrew_cantillation
+        from bibleomecore.vocab import SEG_BASIS
+
+        # 1) Strip Masoretic cantillation marks U+0591-U+05AF while keeping consonants + Niqqud
+        self.assertEqual(strip_hebrew_cantillation("וְ֝נַחֲלָת֗וֹ"), "וְנַחֲלָתוֹ")
+        self.assertEqual(strip_hebrew_cantillation("הָאָ֔רֶץ"), "הָאָרֶץ")
+        bundle = {
+            "passage_id": 15454,
+            "lang": "zh-HK",
+            "group": {
+                "b": 19, "c": 89, "v_start": 11, "v_end": 12,
+                "verses": [{"v": 11, "text": "天屬你，地也屬你"}],
+                "questions": [],
+            },
+            "verses_detail": {
+                "11": {"words": [{"surface": "הָאָ֔רֶץ", "lemma": "אֶ֔רֶץ", "strong": "H776", "zh_span": "地", "definition": "earth"}]},
+            },
+        }
+        prompt = build_o_layer_prompt(bundle, include_oia_kal=False)
+        self.assertIn("הָאָרֶץ", prompt)
+        self.assertNotIn("\u0594", prompt)  # Zaqef Qatan cantillation removed
+
+        # 2) Accidental LaTeX \rightarrow (escaped as \r + ightarrow in JSON) normalized to →
+        raw_json = '{"observations": [{"kind": "order", "point": "由起點\\rightarrow終點"}], "meta": {"title": "a"}}'
+        obj, err = extract_json_object(raw_json)
+        self.assertIsNone(err)
+        self.assertEqual(obj["observations"][0]["point"], "由起點→終點")
+
+        # 3) Prose hallucinated Strong's ID (e.g. H4042 not in passage word list) caught locally by Gate 3
+        data = {
+            "meta": {"title": "宇宙主權", "principle": "耶和華掌管天地", "principle_type": "direct"},
+            "layer_notes": {"cues": "結構明確", "seven": "空間對比", "repeats": "重複天地"},
+            "segments": [{"level": 1, "v_start": 11, "v_end": 12, "basis": sorted(SEG_BASIS)[0], "title": "創造主權", "why": "主題集中"}],
+            "observations": [{"kind": "repeat", "point": "反映對 H4042 功能側重的不同，並且提及 הָאָרֶץ。", "support": [{"b": 19, "c": 89, "v": 11}]}] * 3,
+            "theses": [{"claim": "天地主權歸屬耶和華，構成全詩讚美神信實與大能的根基。", "support": [{"b": 19, "c": 89, "v": 11}]}] * 2,
+            "answers": [],
+            "tensions": [{"issue": "爭議", "positions": [
+                {"tradition": "reformed", "reading": "傳統甲認為此處重在創造主權與盟約信實之間的必然連結。", "support": [{"b": 19, "c": 89, "v": 11}]},
+                {"tradition": "critical", "reading": "傳統乙認為此處反映古代近東神聖王權詩歌對宇宙秩序的修辭運用。", "support": [{"b": 19, "c": 89, "v": 11}]},
+            ]}] * 2,
+            "applications": [{"for_whom": "信徒", "principle": "反思主權", "question": "面對動盪時你倚靠誰的主權？", "support": [{"b": 19, "c": 89, "v": 11}]}] * 2,
+            "allusion_notes": [],
+            "divergence_notes": [],
+            "glossary": [{"orig": "הָאָרֶץ", "strong": "H776", "zh": "地"}],
+        }
+        rep = check_oia_json(data, bundle, lang="zh-HK")
+        self.assertFalse(rep["gates"]["gate3_orig_tokens_glossary"]["passed"])
+        self.assertTrue(any("H4042" in e for e in rep["gates"]["gate3_orig_tokens_glossary"]["errors"]))
+
 
 if __name__ == "__main__":
     unittest.main()

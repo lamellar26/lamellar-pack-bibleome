@@ -98,6 +98,7 @@ def distill_oia_card(
     model: str = "",
     prompt_ver: int = 8,
     genre: str | None = None,
+    kg_entities: list[str] | None = None,
 ) -> tuple[str, str, list[str], dict[str, Any]]:
     """Convert verified OIA JSON into (title, summary_text, detail_chunks, metadata)."""
     meta_obj = data.get("meta") or {}
@@ -128,6 +129,13 @@ def distill_oia_card(
     sum_parts = [f"段落：{ref}（b={b}, c={c}, v={v_start}-{v_end}, pid={pid}, genre={resolved_genre}）"]
     if meta_obj.get("principle"):
         sum_parts.append(f"核心原則：{str(meta_obj['principle']).strip()[:160]}")
+    ins_obj = data.get("insight")
+    if isinstance(ins_obj, dict) and (ins_obj.get("headline") or ins_obj.get("body")):
+        ih = str(ins_obj.get("headline") or "").strip()[:100]
+        ib = str(ins_obj.get("body") or "").strip()[:200]
+        sum_parts.append(f"核心洞見：{ih} — {ib}" if ih and ib else f"核心洞見：{ih or ib}")
+    elif isinstance(ins_obj, str) and ins_obj.strip():
+        sum_parts.append(f"核心洞見：{ins_obj.strip()[:220]}")
     if theses_lines:
         sum_parts.append("主旨：\n" + "\n".join(theses_lines))
     if gloss_items:
@@ -162,6 +170,7 @@ def distill_oia_card(
         "genre": resolved_genre,
         "model": model,
         "prompt_ver": int(prompt_ver),
+        "kg_entities": sorted({str(x).strip() for x in (kg_entities or []) if str(x).strip()})[:16],
     }
     return title, summary_text, det_parts, meta
 
@@ -179,6 +188,7 @@ def upsert_oia_to_kal(
     db_path: str = DEFAULT_OIA_KAL_DB,
     embedder: Any = None,
     genre: str | None = None,
+    kg_entities: list[str] | None = None,
 ) -> dict[str, Any]:
     """Idempotently upsert one verified OIA passage card into generic KAL SQLite."""
     if kstore is None:
@@ -190,6 +200,7 @@ def upsert_oia_to_kal(
     title, summary_text, detail_chunks, meta = distill_oia_card(
         pid=pid, ref=ref, b=b, c=c, v_start=v_start, v_end=v_end,
         data=data, model=model, prompt_ver=prompt_ver, genre=genre,
+        kg_entities=kg_entities,
     )
     os.makedirs(os.path.dirname(os.path.abspath(db_path)), exist_ok=True)
     emb = embedder or (kembed.make_embedder({"embedder": "auto"}) if kembed is not None else None)
@@ -234,6 +245,18 @@ STOPWORD_STRONGS: frozenset[str] = frozenset({
     "G1492", "G1325", "G2983", "G3708", "G2424", "G5547",
 })
 
+# Overly broad biblical entity IDs excluded from KG entity-match KAL recall so only distinctive
+# figures/places (Abraham, David, Ruth, Moses, Bethlehem, Sinai, etc.) trigger cross-testament recall.
+UBIQUITOUS_KG_IDS: frozenset[str] = frozenset({
+    "tipnr:LORD@Gen.1.1-Rev",
+    "tipnr:God@Gen.1.1-Rev",
+    "tipnr:Israel@Gen.25.26-Rev",
+    "tipnr:Judah@Gen.29.35-Rev",
+    "tipnr:Jerusalem@Gen.14.18-Rev",
+    "tipnr:Egypt@Gen.12.10-Rev",
+    "tipnr:Jesus@Isa.7.14-Rev",
+})
+
 
 def _is_ot_anachronism(cur_b: int, cand_b: int, via: str = "") -> bool:
     """Prevent NT epistles/apocalyptic cards from hijacking OT exegesis unless explicitly confirmed allusion."""
@@ -275,6 +298,15 @@ def recall_cross_passage_insights(
             st = str(w.get("strong") or "").strip().upper()
             if st:
                 cur_strongs.add(st)
+
+    # Project 154: Unified cross-testament disambiguated KG entity IDs (e.g. H85 & G11 -> tipnr:Abraham@Gen.11.26-1Pe)
+    cur_kg_map: dict[str, str] = {}
+    for ent in ((bundle.get("kg_facts") or {}).get("entities") or []):
+        if isinstance(ent, dict):
+            nid = str(ent.get("node_id") or "").strip()
+            nm = str(ent.get("name") or "").strip()
+            if nid and nid not in UBIQUITOUS_KG_IDS:
+                cur_kg_map[nid] = nm or nid
 
     target_coords: dict[tuple[int, int, int], str] = {}
     for a in (g.get("anchors") or []):
@@ -324,7 +356,8 @@ def recall_cross_passage_insights(
         ).fetchall()
 
         prev_candidates: list[tuple[tuple[int, int], dict[str, Any]]] = []
-        coord_hits: list[tuple[tuple[int, int, int], dict[str, Any]]] = []
+        coord_hits: list[tuple[tuple[int, int, int, int], dict[str, Any]]] = []
+        kg_entity_hits: list[tuple[tuple[int, int, int], dict[str, Any]]] = []
 
         for dk, ref, text, meta_raw in rows:
             try:
@@ -337,6 +370,8 @@ def recall_cross_passage_insights(
             mb, mc = int(meta.get("b") or 0), int(meta.get("c") or 0)
             mv0, mv1 = int(meta.get("v_start") or 0), int(meta.get("v_end") or 0)
             mgenre = str(meta.get("genre") or book_genre(mb))
+            meta_kg = [str(x) for x in (meta.get("kg_entities") or []) if x]
+            shared_kg_names = [cur_kg_map[nid] for nid in meta_kg if nid in cur_kg_map]
             card_obj = {
                 "doc_key": dk,
                 "passage_id": meta.get("passage_id"),
@@ -347,13 +382,14 @@ def recall_cross_passage_insights(
                 "v_end": mv1,
                 "genre": mgenre,
                 "text": (text or "")[:520],
+                "shared_kg_names": shared_kg_names[:3],
             }
 
             # Slot 1 pool: preceding verified OIA in the SAME book
             if cur_b and mb == cur_b and (mc < cur_c or (mc == cur_c and mv1 < cur_v0)):
                 prev_candidates.append(((mc, mv1), {**card_obj, "via": "prev_context"}))
 
-            # Slot 2 pool: coordinate match (guarded against OT<-NT anachronism)
+            # Slot 2 pool: coordinate match (guarded against OT<-NT anachronism, boosted by shared Strong's & KG entities)
             matched_via = None
             prio = 0
             for (tb, tc, tv), via in target_coords.items():
@@ -363,10 +399,17 @@ def recall_cross_passage_insights(
                     matched_via = via
                     prio = 3 if via.startswith("allusion:confirmed") else (2 if via in ("anchor", "allusion:strong") else 1)
                     break
+            sh = _shared_root_count(text or "")
+            same_g = 1 if mgenre == cur_genre else 0
             if matched_via:
-                sh = _shared_root_count(text or "")
-                same_g = 1 if mgenre == cur_genre else 0
-                coord_hits.append(((prio, sh, same_g), {**card_obj, "via": matched_via}))
+                coord_hits.append(((prio, len(shared_kg_names), sh, same_g), {**card_obj, "via": matched_via}))
+            elif shared_kg_names and not _is_ot_anachronism(cur_b, mb, "kg_entity"):
+                # Cross-testament unified entity recall (e.g. OT H85 Abraham <-> NT G11 Abraham)
+                cross_t = 1 if ((cur_b >= 40 and mb <= 39) or (cur_b <= 39 and mb != cur_b)) else 0
+                kg_entity_hits.append((
+                    (len(shared_kg_names), cross_t, sh + same_g),
+                    {**card_obj, "via": "kg_entity:" + ",".join(shared_kg_names[:2])},
+                ))
 
         # ── SLOT 1: Closest preceding OIA in SAME book (前文後理專槽) ──
         if prev_candidates and len(results) < max_items:
@@ -375,7 +418,7 @@ def recall_cross_passage_insights(
             seen_dk.add(best_prev["doc_key"])
             results.append(best_prev)
 
-        # ── SLOT 2: Best intertextual coordinate match (相近內容／互文專槽) ──
+        # ── SLOT 2: Best intertextual coordinate match (or unified KG entity cross-testament match) ──
         coord_hits.sort(key=lambda x: x[0], reverse=True)
         for _, item in coord_hits:
             if len(results) >= min(2, max_items):
@@ -384,6 +427,16 @@ def recall_cross_passage_insights(
                 continue
             seen_dk.add(item["doc_key"])
             results.append(item)
+
+        kg_entity_hits.sort(key=lambda x: x[0], reverse=True)
+        if len(results) < min(2, max_items):
+            for _, item in kg_entity_hits:
+                if len(results) >= min(2, max_items):
+                    break
+                if item["doc_key"] in seen_dk:
+                    continue
+                seen_dk.add(item["doc_key"])
+                results.append(item)
 
         # ── SLOT 3: Same-genre semantic resonance via generic Hybrid RAG (相同體裁＋語義共振專槽) ──
         rag_ranked: list[tuple[tuple[int, int, float], dict[str, Any]]] = []
@@ -439,9 +492,17 @@ def recall_cross_passage_insights(
                     seen_dk.add(item["doc_key"])
                     results.append(item)
 
-        # ── Graceful Backfill: if still < max_items (e.g., no prev_context or embedder offline), fill from remaining coord_hits ──
+        # ── Graceful Backfill: remaining coord_hits, then unified KG entity matches ──
         if len(results) < max_items:
             for _, item in coord_hits:
+                if len(results) >= max_items:
+                    break
+                if item["doc_key"] in seen_dk:
+                    continue
+                seen_dk.add(item["doc_key"])
+                results.append(item)
+        if len(results) < max_items:
+            for _, item in kg_entity_hits:
                 if len(results) >= max_items:
                     break
                 if item["doc_key"] in seen_dk:
@@ -536,5 +597,7 @@ def format_kal_card_for_prompt(
         header_bits.append(f"[可用座標 b={kh['b']}, c={kh['c']}, v={kh['v_start']}..{kh.get('v_end') or kh['v_start']}]")
     if shared_hits:
         header_bits.append(f"★共同神學詞根：{'、'.join(shared_hits[:4])}")
+    if kh.get("shared_kg_names"):
+        header_bits.append(f"★同一消歧實體：{'、'.join(kh['shared_kg_names'][:3])}")
     prefix = (" ".join(header_bits) + "｜") if header_bits else ""
     return f"{prefix}{body}"
