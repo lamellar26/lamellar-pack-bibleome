@@ -377,6 +377,21 @@ def _has_code_switch(text: str, tag: str, lang: str = "zh-HK") -> bool:
     return False
 
 
+_CANTONESE_COLLOQ_RE = re.compile(
+    r"(?:嘅|咗|佢哋|點樣|唔係|係咪|冇|喺|咁樣|嗰個|啲|呢個|用咗|講咗|寫咗)"
+)
+
+
+def _has_cantonese_colloquial(text: str, tag: str, lang: str = "zh-HK") -> bool:
+    """Detect spoken Cantonese colloquial particles in formal written zh-HK prose slots."""
+    if not lang.lower().startswith("zh"):
+        return False
+    s = (text or "").strip()
+    if not s or tag.startswith(("GL_", "LN_")):
+        return False
+    return bool(_CANTONESE_COLLOQ_RE.search(s))
+
+
 def _call_ollama_plain(
     api_url: str,
     model: str,
@@ -488,7 +503,7 @@ def _build_chunk_prompt(
 1. **全意保留＋自然重組（信與達兼備）**：**必須完整保留英文原文中的所有意思、層次與細節，嚴禁為求簡短而刪減或淡化原意**；先徹底讀懂神學與經文含義，再用道地自然的中文語序重新表達，不要英漢逐字直譯。
 2. **拆解英文長定語與歐化動賓句式**：遇英文 `who / that / which` 長從句，**嚴禁硬套「那些……的……的……」或連串多層「的」字定語**，改用自然中文短分句或「當……時／面對……時……」結構；以下實證高頻翻譯腔一律改寫：`敘事→故事／記載`、`領導者→領袖`、`機制→方式／規律`、`框架→架構／視野`、`個體→個人`、`社區→群體`、`作為一種→是／成為`、`本體論→本質`、`認識論→認知`、`透過……來→藉著……`、`賦予……的力量→讓人有力量`、`進行＋動詞→直接用具體動詞`、`針對……提出→向……詢問／提出`。
 {colloc_line}3. **對齊下方繁體和合本經文與引文**：凡直接引用本段聖經句子（特別是引號內的經文）及神名／專名／重要詞彙（如「神」「起初」「肉體」「聖靈」「使者」），**必須直接採用下方和合本措辭**，切勿將英文經文引句另行重譯。
-4. **純繁體書面語**：嚴禁簡體字、嚴禁「嘅／點樣／唔係」等粵語口語；散文內**禁止殘留英文單字或拉丁音譯**（例如 `vav`, `pneuma`, `logos`, `bərēʾ`）；如原句帶有希臘文或希伯來文原文字（如 `πνεῦμα`、`אֱלֹהִים`），可按需要保留原文字或自然化入中文。
+4. **純繁體香港書面語（零粵語口語、零裁決式語氣）**：嚴禁簡體字；嚴禁任何粵語口語字（包括「嘅／咗／佢哋／點樣／喺／唔係／係咪／冇／啲／咁樣」）；嚴禁裁決式語氣（「顯然是」「毫無疑問」「正確的理解是」「無可否認」）；散文內**禁止殘留英文單字或拉丁音譯**（例如 `vav`, `pneuma`, `logos`, `bərēʾ`）；如原句帶有希臘文或希伯來文原文字（如 `πνεῦμα`、`אֱלֹהִים`），可按需要保留原文字或自然化入中文。
 5. **嚴格保留每一行開頭的 `[標籤]`**，每條一行對應輸出，不要漏掉任何一條，不要輸出任何標題或額外說明。
 {extra_c3}
 ## 本段繁體和合本經文（{ref}）
@@ -587,7 +602,7 @@ def _fluency_polish_tags(
         got_p = _parse_tagged_lines(raw_p, {k for _, k, _ in chosen})
         for old_score, k, old_res in chosen:
             cand = (got_p.get(k) or "").strip()
-            if not cand or _is_still_english(cand, k) or _has_code_switch(cand, k, str((locale or {}).get("code") or "zh-HK")):
+            if not cand or _is_still_english(cand, k) or _has_code_switch(cand, k, str((locale or {}).get("code") or "zh-HK")) or _has_cantonese_colloquial(cand, k, str((locale or {}).get("code") or "zh-HK")):
                 continue
             old_txt = all_translated[k]
             # Reject if polish introduced any new Latin words, Strong's codes (H/G####), or markdown asterisks
@@ -672,19 +687,19 @@ def localize_oia_plain_think(
         got = _parse_tagged_lines(raw, valid_tags)
 
         # Retry any missing, still-English, or code-switched tags in small <=5-item batches
-        missing = [(k, v) for k, v in items if k not in got or _is_still_english(got[k], k) or _has_code_switch(got[k], k, lang)]
+        missing = [(k, v) for k, v in items if k not in got or _is_still_english(got[k], k) or _has_code_switch(got[k], k, lang) or _has_cantonese_colloquial(got[k], k, lang)]
         if missing:
             retry_tags_count += len(missing)
             for m_idx in range(0, len(missing), 5):
                 sub_m = missing[m_idx : m_idx + 5]
                 p_miss = _build_chunk_prompt(ref, verses_txt, sub_m, is_chunk3=is_c3, locale=locale)
                 if lang.lower().startswith("zh"):
-                    p_miss += "\n⚠️ 上次輸出夾雜英文或外語詞，今次務必 100% 以純正香港繁體中文完整重寫，絕不夾雜任何英文單詞或空洞。\n"
+                    p_miss += "\n⚠️ 上次輸出夾雜英文、外語或粵語口語字（如「嘅／咗／佢哋／點樣／喺／唔係」），今次務必 100% 改寫為純正香港標準書面繁體中文，零口語字、零英文單詞、零「顯然是／毫無疑問」。\n"
                 raw2, tchars2 = _call_ollama_plain(api_url, model, sys_prompt, p_miss, timeout=90, retries=1, think=False, num_predict=2500)
                 total_think_chars += tchars2
                 got2 = _parse_tagged_lines(raw2, {k for k, _ in sub_m})
                 for k, v in got2.items():
-                    if not _is_still_english(v, k) and (not _has_code_switch(v, k, lang) or k not in got):
+                    if not _is_still_english(v, k) and ((not _has_code_switch(v, k, lang) and not _has_cantonese_colloquial(v, k, lang)) or k not in got):
                         got[k] = v
 
         all_translated.update(got)
@@ -692,7 +707,7 @@ def localize_oia_plain_think(
 
     # Final ultra-fast rescue pass (think=False, <=4 tags/batch) for any stubborn missing/English tags
     tag_to_src = {k: v for _, items in chunks for k, v in items}
-    missing_pre = [k for k in slot_setters if k not in all_translated or _is_still_english(all_translated[k], k) or _has_code_switch(all_translated[k], k, lang)]
+    missing_pre = [k for k in slot_setters if k not in all_translated or _is_still_english(all_translated[k], k) or _has_code_switch(all_translated[k], k, lang) or _has_cantonese_colloquial(all_translated[k], k, lang)]
     if missing_pre and len(missing_pre) <= max(12, int(len(slot_setters) * 0.25)):
         retry_tags_count += len(missing_pre)
         for m_idx in range(0, len(missing_pre), 4):
@@ -706,7 +721,7 @@ def localize_oia_plain_think(
                 raw_f, _ = _call_ollama_plain(api_url, model, sys_prompt, p_fast, timeout=60, retries=1, think=False, num_predict=2048)
                 got_f = _parse_tagged_lines(raw_f, {k for k, _ in sub_m})
                 for k, v in got_f.items():
-                    if not _is_still_english(v, k) and (not _has_code_switch(v, k, lang) or k not in all_translated):
+                    if not _is_still_english(v, k) and ((not _has_code_switch(v, k, lang) and not _has_cantonese_colloquial(v, k, lang)) or k not in all_translated):
                         all_translated[k] = v
             except Exception:
                 pass

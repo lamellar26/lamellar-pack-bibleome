@@ -40,22 +40,11 @@ def _get_oia_craft_pack() -> Any | None:
         return _PACK_CACHE
     _PACK_TRIED = True
     try:
-        if _TACIT_ROOT and _TACIT_ROOT not in sys.path and os.path.isdir(_TACIT_ROOT):
+        if _TACIT_ROOT not in sys.path and os.path.isdir(_TACIT_ROOT):
             sys.path.insert(0, _TACIT_ROOT)
         from tacitcore.schema import load_tacit_pack
-        pack_dir = _OIA_CRAFT_DIR
-        if not pack_dir or not os.path.isdir(pack_dir):
-            import tacitcore as _tc
-            pkg_root = os.path.dirname(os.path.dirname(os.path.abspath(_tc.__file__)))
-            for candidate in (
-                os.path.join(pkg_root, "packs", "oia-craft"),
-                os.path.join(pkg_root, "packs_private", "oia-craft"),
-            ):
-                if os.path.isdir(candidate):
-                    pack_dir = candidate
-                    break
-        if pack_dir and os.path.isdir(pack_dir):
-            _PACK_CACHE = load_tacit_pack(pack_dir)
+        if os.path.isdir(_OIA_CRAFT_DIR):
+            _PACK_CACHE = load_tacit_pack(_OIA_CRAFT_DIR)
     except Exception:
         _PACK_CACHE = None
     return _PACK_CACHE
@@ -113,6 +102,21 @@ def infer_passage_features(lenses: dict[str, Any], bundle: dict[str, Any] | None
             genre = "law"
         else:
             genre = "narrative"
+
+    # Embedded major poetic songs inside narrative/law/prophetic books
+    _EMBEDDED_POETRY_OVERRIDES = (
+        (1, 49, 1, 27),   # Gen 49:1-27 Jacob's Poetic Blessing
+        (2, 15, 1, 21),   # Exod 15:1-21 Song of the Sea
+        (5, 32, 1, 43),   # Deut 32:1-43 Song of Moses
+        (5, 33, 1, 29),   # Deut 33:1-29 Blessing of Moses
+        (7, 5, 1, 31),    # Judg 5:1-31 Song of Deborah
+        (9, 2, 1, 10),    # 1 Sam 2:1-10 Hannah's Song
+        (10, 22, 1, 51),  # 2 Sam 22:1-51 David's Psalm
+        (32, 2, 2, 9),    # Jonah 2:2-9 Jonah's Psalm
+        (35, 3, 1, 19),   # Hab 3:1-19 Habakkuk's Psalm
+    )
+    if any(b == pb and c == pc and v0 <= pve and v1 >= pvs for pb, pc, pvs, pve in _EMBEDDED_POETRY_OVERRIDES):
+        genre = "poetry"
 
     pd = lenses.get("parallel_three_column_diff")
     has_parallel_passage = bool(

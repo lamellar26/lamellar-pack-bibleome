@@ -94,9 +94,35 @@ _SIMP_CTX_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"報复"), "報復"),
     (re.compile(r"往复"), "往復"),
     (re.compile(r"多余"), "多餘"),
+    (re.compile(r"涂抹"), "塗抹"),
+    (re.compile(r"干[淨净]"), "乾淨"),
+    (re.compile(r"精准"), "精準"),
+    (re.compile(r"最后"), "最後"),
+    (re.compile(r"之后"), "之後"),
+    (re.compile(r"背后"), "背後"),
+    (re.compile(r"前后"), "前後"),
+    (re.compile(r"以后"), "以後"),
+    (re.compile(r"然后"), "然後"),
+    (re.compile(r"此后"), "此後"),
+    (re.compile(r"随后"), "隨後"),
+    (re.compile(r"今后"), "今後"),
+    (re.compile(r"往后"), "往後"),
+    (re.compile(r"稍后"), "稍後"),
+    (re.compile(r"事后"), "事後"),
+    (re.compile(r"日后"), "日後"),
+    (re.compile(r"复原"), "復原"),
+    (re.compile(r"复仇"), "復仇"),
     (re.compile(r"隻([是在有要能不為靠看剩留得願])"), r"只\1"),
 )
 
+
+
+_VERDICT_SOFTEN_ZH: tuple[tuple[str, str], ...] = (
+    ("顯然是", "清楚指向"),
+    ("毫無疑問", "明確顯示"),
+    ("正確的理解是", "一種較貼近文本的理解是"),
+    ("無可否認", "文本清楚呈現"),
+)
 
 def _get_simp_char_table() -> dict[int, str]:
     global _SIMP_CHAR_TABLE
@@ -135,6 +161,9 @@ def _fix_detected_simplified(s: str, *, config: str = "s2hk") -> str:
     out = s.translate(_get_simp_char_table())
     for pat, repl in _SIMP_CTX_RULES:
         out = pat.sub(repl, out)
+    for bad_v, soft_v in _VERDICT_SOFTEN_ZH:
+        if bad_v in out:
+            out = out.replace(bad_v, soft_v)
     return out
 
 # Keys whose string values are schema/quoted-text fields exempt from prose translit/orig checks
