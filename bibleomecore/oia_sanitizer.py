@@ -61,7 +61,15 @@ _BIG5_SIMP_COLLISIONS: dict[str, str] = {
     "么": "麼", "万": "萬", "当": "當", "会": "會", "欢": "歡",
     "劝": "勸", "观": "觀", "权": "權", "归": "歸", "圣": "聖",
     "灵": "靈", "礼": "禮", "双": "雙", "发": "發", "号": "號",
-    "听": "聽", "声": "聲", "处": "處", "备": "備",
+    "听": "聽", "声": "聲", "处": "處", "备": "備", "离": "離",
+}
+_BUILTIN_SIMP_FALLBACK: dict[str, str] = {
+    "动": "動", "话": "話", "语": "語", "这": "這", "题": "題",
+    "为": "為", "属": "屬", "没": "沒", "终": "終", "争": "爭",
+    "则": "則", "带": "帶", "杀": "殺", "条": "條", "总": "總",
+    "数": "數", "结": "結", "将": "將", "写": "寫", "选": "選",
+    "简": "簡", "测": "測", "试": "試", "问": "問", "现": "現",
+    "实": "實", "义": "義", "经": "經", "历": "歷", "对": "對",
 }
 _SIMP_CTX_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"([忠奴神老女男惡義主你我他祂這那])仆"), r"\1僕"),
@@ -109,6 +117,8 @@ def _get_simp_char_table() -> dict[int, str]:
             if len(t) == 1 and t != ch and t2s.convert(t) == ch:
                 m[ch] = t
     for k, v in _BIG5_SIMP_COLLISIONS.items():
+        m.setdefault(k, v)
+    for k, v in _BUILTIN_SIMP_FALLBACK.items():
         m.setdefault(k, v)
     _SIMP_CHAR_TABLE = str.maketrans(m)
     return _SIMP_CHAR_TABLE

@@ -88,5 +88,7 @@ def test_sanitize_oia_skips_simplified_fix_for_zh_cn(monkeypatch):
 
 def test_fix_detected_simplified_graceful_when_opencc_missing(monkeypatch):
     monkeypatch.setattr(oia_sanitizer, "_OPENCC_UNAVAILABLE", True)
+    monkeypatch.setattr(oia_sanitizer, "_SIMP_CHAR_TABLE", None)
     text = "言語背後真正的主动权屬於神。"
-    assert oia_sanitizer._fix_detected_simplified(text) == text
+    out = oia_sanitizer._fix_detected_simplified(text)
+    assert out == "言語背後真正的主動權屬於神。"
