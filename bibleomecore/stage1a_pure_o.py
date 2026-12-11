@@ -191,7 +191,7 @@ def build_stage1a_pure_o_prompt(bundle: dict[str, Any], *, lang: str = "en") -> 
         lines.append(
             "Output ONLY one valid JSON object with keys `segments`, `observations`, `layer_notes`:\n"
             f"- `segments`: continuous level-1 units tiling EXACTLY v={v0}..{v1} with zero gaps/overlaps.\n"
-            "- `observations`: 4-6 crisp, concrete textual observations (kind MUST be one of: repeat/contrast/order/actor/place/time/grammar/structure/quote/omission), each backed by 1-3 in-passage `support` coords. ZERO BC/AD years, ZERO Chinese characters.\n"
+            "- `observations`: 4-6 crisp, concrete textual observations (kind MUST be one of: repeat/contrast/order/actor/place/time/grammar/structure/quote/omission/voice_silence/parallel_diff/lexical_trap/macro_frame), each backed by 1-3 in-passage `support` coords. ZERO BC/AD years, ZERO Chinese characters, and ZERO inferred motives or cross-book theology inside observations (O/I purity firewall).\n"
             "- `layer_notes`: 2-3 concise structural/lexical layer notes (layer in cues/repeats/grammar/structure)."
         )
     else:

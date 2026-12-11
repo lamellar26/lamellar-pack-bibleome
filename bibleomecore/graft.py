@@ -91,6 +91,7 @@ _HASHTAG_ITEM_SCHEMA: dict[str, Any] = {
 _APPLICATION_ITEM_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
+        "bridge": {"type": "string"},
         "for_whom": {"type": "string"},
         "principle": {"type": "string"},
         "question": {"type": "string"},
@@ -618,6 +619,22 @@ def select_exclusive_grafts(
     return plan
 
 
+def _preserve_optional_tacit_slots(cur: dict[str, Any], donor: dict[str, Any] | None) -> None:
+    """0% GPU preserve optional Tacit/P166 slots from donor when winner omitted them."""
+    if not isinstance(cur, dict) or not isinstance(donor, dict):
+        return
+    dm = donor.get("meta")
+    cm = cur.get("meta")
+    if isinstance(cm, dict) and isinstance(dm, dict):
+        if not str(cm.get("genre_frame") or "").strip() and str(dm.get("genre_frame") or "").strip():
+            cm["genre_frame"] = dm["genre_frame"]
+    for key in ("reading_lens", "context_insight"):
+        if not cur.get(key) and isinstance(donor.get(key), dict) and any(str(v or "").strip() for v in donor[key].values()):
+            cur[key] = copy.deepcopy(donor[key])
+    if not cur.get("parallel_comparison") and isinstance(donor.get("parallel_comparison"), list) and donor["parallel_comparison"]:
+        cur["parallel_comparison"] = copy.deepcopy(donor["parallel_comparison"])
+
+
 def graft_exclusive_from_donor(
     base_a: dict[str, Any],
     donor_b: dict[str, Any],
@@ -661,7 +678,9 @@ def graft_exclusive_from_donor(
         clean_cands["applications"] = []
     avail_count = sum(len(clean_cands[f]) for f in GRAFT_LIST_FIELDS) + (1 if clean_cands["insight"] else 0)
     if avail_count == 0:
-        return copy.deepcopy(base_a), {
+        out_base = copy.deepcopy(base_a)
+        _preserve_optional_tacit_slots(out_base, donor_b)
+        return out_base, {
             "grafted": False,
             "applied": [],
             "skipped": [],
@@ -742,6 +761,7 @@ def graft_exclusive_from_donor(
         if _try_commit(trial, "insight"):
             replaced_insight = True
 
+    _preserve_optional_tacit_slots(cur, donor_b)
     return cur, {
         "grafted": len(applied) > 0,
         "applied": applied,
@@ -1743,6 +1763,12 @@ def build_post_graft_insight_prompt(
     audit_section = "".join(f"\n\n{blk}" for blk in (audit_block, human_block) if blk)
     ht_vocab = format_hashtag_vocab_for_prompt()
     is_en = str(lang).lower().startswith("en")
+    p165_s15_block = ""
+    try:
+        from bibleomecore.p165_craft_bridge import build_p165_stage15_block
+        p165_s15_block = build_p165_stage15_block(max(1, int(v1) - int(v0) + 1), is_en=is_en, pid=int((bundle.get("group") or {}).get("passage_id") or 0) or None)
+    except Exception:
+        p165_s15_block = ""
 
     if is_en:
         if generate_applications:
@@ -1768,11 +1794,12 @@ def build_post_graft_insight_prompt(
                 "## 4. Three Non-Negotiable Quality Laws\n"
                 "1. **Sharp Surface-vs-Depth Contrast + Honest Center**: expose what a casual reader misses vs. what the actual wording, cost asymmetry, structural reversal, or deliberate silence reveals. NEVER merely summarize the plot, NEVER copy-paste `meta.principle`, and NEVER write hollow Sunday-school slogans or preachy imperatives ('we should', 'you must', 'you should', 'we must').\n"
                 "2. **Vivid, Concrete, Plain English (ZERO academic bloat)**: write so an attentive everyday reader immediately feels the text's force. FORBIDDEN words in `insight`: `ontological`, `epistemic`, `epistemological`, `somatic`, `soteriological`, `typology`, `vertical-horizontal`, `rhetorical vehicle`.\n"
-                "3. **ZERO romanized transliterations in `insight` & 100% Verified Grounding**: NEVER write Latin transliterations in `insight` (NO `hebel`, `chesed`, `etsah`, `heser`, `agape`, etc. — use plain English or an exact Hebrew/Greek script glyph from the whitelist above). All `support` arrays must cite ONLY exact `(b, c, v)` objects from this passage.\n\n"
-                f"## 5. Situation Hashtags Rules (`hashtags`: 2-5 items)\n{ht_vocab}\n"
+                "3. **ZERO romanized transliterations in `insight` & 100% Verified Grounding**: NEVER write Latin transliterations in `insight` (NO `hebel`, `chesed`, `etsah`, `heser`, `agape`, etc. — use plain English or an exact Hebrew/Greek script glyph from the whitelist above). All `support` arrays must cite ONLY exact `(b, c, v)` objects from this passage."
+                + p165_s15_block
+                + f"\n\n## 5. Situation Hashtags Rules (`hashtags`: 2-5 items)\n{ht_vocab}\n"
                 "- Prefer canonical slugs above (max 2 open kebab-case slugs if genuinely distinct). NEVER use generic fluff tags.\n"
                 "- Mark `source` as `application`, `insight`, or `both`, and write a crisp 1-line `why`.\n\n"
-                'Output ONLY one valid JSON object: {"applications": [{"for_whom": "...", "principle": "...", "question": "...?", '
+                'Output ONLY one valid JSON object: {"applications": [{"bridge": "concise human-mechanism & ancient-to-modern institutional bridge", "for_whom": "...", "principle": "...", "question": "...?", '
                 f'"support": [{{"b": {b_no}, "c": {c_no}, "v": {v0}}}]}}, ...], '
                 '"insight": {"headline": "6-14 vivid plain-language words", "body": "45-100 concrete words", '
                 f'"support": [{{"b": {b_no}, "c": {c_no}, "v": {v0}}}]}}, '
@@ -2336,7 +2363,7 @@ def synthesize_post_graft_insight(
         "You are a master Biblical exegete synthesizing 2-3 concrete, non-preachy `applications`, "
         "one illuminating plain-language `insight`, and 2-5 concrete situation `hashtags` from a completed pure O+I study "
         "and Stage 1.3 divine-character audit. Output ONLY valid JSON: "
-        '{"applications": [{"for_whom": "...", "principle": "...", "question": "...?", "support": [{"b": int, "c": int, "v": int}]}], '
+        '{"applications": [{"bridge": "...", "for_whom": "...", "principle": "...", "question": "...?", "support": [{"b": int, "c": int, "v": int}]}], '
         '"insight": {"headline": "...", "body": "...", "support": [{"b": int, "c": int, "v": int}]}, '
         '"hashtags": [{"slug": "...", "source": "application|insight|both", "why": "..."}]}.'
         if generate_applications

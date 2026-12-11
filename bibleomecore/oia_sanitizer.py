@@ -23,6 +23,8 @@ except ImportError:
     pymysql = None  # type: ignore[assignment]
 
 from bibleomecore.env_cfg import get_db_cfg
+from bibleomecore.lang_profiles import ZH_SIMPLIFIED_STRICT, get_profile
+from bibleomecore.oia_objective_guard import normalize_strongs_format, neutralize_meta_leaks
 DB_CFG = get_db_cfg()
 
 # Exact match with app.py GK_TOK and Latin transliteration detector
@@ -30,10 +32,105 @@ GK_TOK_RE = re.compile(r"[Ͱ-Ͽἀ-῿֐-׿](?:[Ͱ-Ͽἀ-῿֐-׿\u0300-\u036f]|
 LATIN_TOK_RE = re.compile(r"[A-Za-z\u00c0-\u024f\u1e00-\u1eff\u0300-\u036f]{3,}")
 STRONG_RE = re.compile(r"\b[GH]\d{1,4}\b")
 
+_OPENCC_CONVERTERS: dict[str, Any] = {}
+_OPENCC_UNAVAILABLE = False
+_CLAUSE_SPLIT_RE = re.compile(r"([，。！？；：、\s（）()「」『』《》〈〉【】\[\]\"'“”‘’,.;:?!]+)")
+
+
+def _get_opencc(config: str = "s2hk") -> Any | None:
+    """Lazy-load cached OpenCC converter; return None if opencc is not installed."""
+    global _OPENCC_UNAVAILABLE
+    if _OPENCC_UNAVAILABLE:
+        return None
+    cc = _OPENCC_CONVERTERS.get(config)
+    if cc is not None:
+        return cc
+    try:
+        from opencc import OpenCC
+        cc = OpenCC(config)
+    except Exception:
+        _OPENCC_UNAVAILABLE = True
+        return None
+    _OPENCC_CONVERTERS[config] = cc
+    return cc
+
+
+_SIMP_CHAR_TABLE: dict[int, str] | None = None
+_BIG5_SIMP_COLLISIONS: dict[str, str] = {
+    "体": "體", "与": "與", "并": "並", "确": "確", "儿": "兒",
+    "么": "麼", "万": "萬", "当": "當", "会": "會", "欢": "歡",
+    "劝": "勸", "观": "觀", "权": "權", "归": "歸", "圣": "聖",
+    "灵": "靈", "礼": "禮", "双": "雙", "发": "發", "号": "號",
+    "听": "聽", "声": "聲", "处": "處", "备": "備",
+}
+_SIMP_CTX_RULES: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"([忠奴神老女男惡義主你我他祂這那])仆"), r"\1僕"),
+    (re.compile(r"仆([人役從婢們])"), r"僕\1"),
+    (re.compile(r"([計規策籌刻區分])划"), r"\1劃"),
+    (re.compile(r"划([定分界出清歸為一線入])"), r"劃\1"),
+    (re.compile(r"准備"), "準備"),
+    (re.compile(r"標准"), "標準"),
+    (re.compile(r"准確"), "準確"),
+    (re.compile(r"水准"), "水準"),
+    (re.compile(r"基准"), "基準"),
+    (re.compile(r"校准"), "校準"),
+    (re.compile(r"瞄准"), "瞄準"),
+    (re.compile(r"反复"), "反覆"),
+    (re.compile(r"重复"), "重複"),
+    (re.compile(r"复雜"), "複雜"),
+    (re.compile(r"复制"), "複製"),
+    (re.compile(r"复興"), "復興"),
+    (re.compile(r"复活"), "復活"),
+    (re.compile(r"恢复"), "恢復"),
+    (re.compile(r"回复"), "回覆"),
+    (re.compile(r"報复"), "報復"),
+    (re.compile(r"往复"), "往復"),
+    (re.compile(r"多余"), "多餘"),
+    (re.compile(r"隻([是在有要能不為靠看剩留得願])"), r"只\1"),
+)
+
+
+def _get_simp_char_table() -> dict[int, str]:
+    global _SIMP_CHAR_TABLE
+    if _SIMP_CHAR_TABLE is not None:
+        return _SIMP_CHAR_TABLE
+    m: dict[str, str] = {}
+    s2t = _get_opencc("s2t")
+    t2s = _get_opencc("t2s")
+    if s2t is not None and t2s is not None:
+        for cp in range(0x4E00, 0x9FFF + 1):
+            ch = chr(cp)
+            try:
+                ch.encode("big5")
+                continue
+            except UnicodeEncodeError:
+                pass
+            t = s2t.convert(ch)
+            if len(t) == 1 and t != ch and t2s.convert(t) == ch:
+                m[ch] = t
+    for k, v in _BIG5_SIMP_COLLISIONS.items():
+        m.setdefault(k, v)
+    _SIMP_CHAR_TABLE = str.maketrans(m)
+    return _SIMP_CHAR_TABLE
+
+
+def _fix_detected_simplified(s: str, *, config: str = "s2hk") -> str:
+    """Convert unambiguous Simplified Chinese characters to Traditional (zh-HK).
+
+    Uses full OpenCC non-Big5 1-to-1 map + verified Big5-collision chars + context rules,
+    preventing false positives on valid Traditional chars (了/只/制/紀念/面對/仆倒/批准).
+    """
+    if not s:
+        return s
+    out = s.translate(_get_simp_char_table())
+    for pat, repl in _SIMP_CTX_RULES:
+        out = pat.sub(repl, out)
+    return out
+
 # Keys whose string values are schema/quoted-text fields exempt from prose translit/orig checks
 SKIP_KEYS = {
     "rendering", "trans", "slug", "category", "source",
-    "kind", "basis", "tradition", "principle_type", "strong",
+    "kind", "basis", "tradition", "principle_type", "craft_moves_used", "tacit_pack_ver", "strong",
     "basis_label", "kind_label", "tradition_label", "role", "code",
 }
 
@@ -91,6 +188,31 @@ ZH_GRAMMAR_MAP = {
     "parataxis": "並列句式",
     "asyndeton": "省略連接詞",
     "anaphora": "首語重複",
+    "weqatals": "未來連續態",
+    "wayyiqtols": "敘事連續態",
+    "qatals": "完成態",
+    "yiqtols": "未完成態",
+    "qals": "基本動詞態",
+    "niphals": "被動動詞態",
+    "piels": "加強動詞態",
+    "puals": "加強被動態",
+    "hiphils": "使役動詞態",
+    "hophals": "使役被動態",
+    "hithpaels": "反身動詞態",
+    "imperfects": "未完成式",
+    "perfects": "完成式",
+    "imperatives": "祈使語氣",
+    "participles": "分詞",
+    "infinitives": "不定詞",
+    "apodictic": "絕對命令式",
+    "casuistic": "案例條件式",
+    "jussive": "願望語氣",
+    "cohortative": "勸勉語氣",
+    "prohibitive": "禁止語氣",
+    "leitwort": "主題詞",
+    "leitworter": "主題詞",
+    "aposiopesis": "斷裂截句",
+    "hapax": "孤立詞",
     "antithesis": "對比反襯",
     "hyperbole": "誇飾修辭",
     "metaphor": "隱喻",
@@ -357,7 +479,9 @@ def sanitize_oia_before_import(
     Returns (cleaned_data, stats).
     """
     out = copy.deepcopy(data)
+    prof = get_profile(lang)
     is_en = lang.lower().startswith("en")
+    s2t_cfg = "s2tw" if prof.code == "zh-TW" else "s2hk"
     ctx = _load_passage_orig_context(pid)
     orig_ok: set[str] = ctx["orig_ok"]
     p_strongs: dict[str, dict[str, str]] = ctx["strongs"]
@@ -386,6 +510,7 @@ def sanitize_oia_before_import(
         "glossary_added": 0,
         "glossary_fixed": 0,
         "foreign_script_cleaned": 0,
+        "simplified_fixed": 0,
         "imperative_softened": 0,
     }
 
@@ -404,6 +529,17 @@ def sanitize_oia_before_import(
             if s_fs != s:
                 stats["foreign_script_cleaned"] += 1
                 s = s_fs
+
+        # 1c. Convert only clauses containing detected Simplified-only chars to zh-HK/zh-TW
+        if prof.forbid_simplified:
+            s_tc = _fix_detected_simplified(s, config=s2t_cfg)
+            if s_tc != s:
+                stats["simplified_fixed"] += 1
+                s = s_tc
+        # 1d. OC1.3: Uniform H####/G#### format + neutralize internal DB meta-leakage phrases
+        if not is_en:
+            _tst = "OT" if int(ctx.get("book_no") or 1) <= 39 else "NT"
+            s = neutralize_meta_leaks(normalize_strongs_format(s, testament=_tst))
 
         # 2. Remove ungrounded Strong's IDs not in this passage
         def _repl_strong(m: re.Match) -> str:
@@ -428,18 +564,25 @@ def sanitize_oia_before_import(
 
         # 4. For non-English prose (e.g. zh-HK): clean any Latin transliteration not in ORIG_WHITELIST | orig_ok
         if not is_en:
+            _PROSE_LATIN_ALLOW = {
+                "sblgnt", "wlc", "lxx", "tsk", "kjv", "web", "cut", "cus", "chiunl",
+                "asv", "ylt", "darby", "bbe", "webster", "cuv", "wenli", "ai", "bibleome",
+                "oia", "yhwh", "mt", "bhs", "esv", "niv", "nrsv", "nasb",
+            }
             def _repl_lat(m: re.Match) -> str:
                 tok = m.group(0)
                 n = _nrm(tok)
-                if n in ORIG_WHITELIST or n in orig_ok:
+                if n in _PROSE_LATIN_ALLOW or n in orig_ok:
                     return tok
                 if re.fullmatch(r"[gh]\d{1,4}", n):
                     return tok
                 stats["translits_cleaned"] += 1
-                # Map known grammar terms to natural zh-HK, otherwise strip redundant transliteration
                 return ZH_GRAMMAR_MAP.get(n, "")
             s = LATIN_TOK_RE.sub(_repl_lat, s)
 
+        if not is_en:
+            s = re.sub(r"([\u4e00-\u9fff，；：、（「『])\s+(卡爾詞幹|皮爾詞幹|希菲爾|尼帕爾|希特帕爾|霍法爾|普阿爾|基本動詞態|被動動詞態|加強動詞態|使役動詞態|反身動詞態|連續完成式|敘事連續態|未來連續態|未完成式|完成式|不定詞|分詞|命令式|順敘|動名詞|連接詞|相屬結構)", r"\1\2", s)
+            s = re.sub(r"(卡爾詞幹|皮爾詞幹|希菲爾|尼帕爾|希特帕爾|霍法爾|普阿爾|基本動詞態|被動動詞態|加強動詞態|使役動詞態|反身動詞態|連續完成式|敘事連續態|未來連續態|未完成式|完成式|不定詞|分詞|命令式|順敘|動名詞|連接詞|相屬結構)\s+([\u4e00-\u9fff])", r"\1\2", s)
         return _clean_punctuation(s)
 
     def _walk(node: Any, cur_key: str = "") -> Any:

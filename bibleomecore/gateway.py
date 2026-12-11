@@ -132,6 +132,7 @@ def build_oia_json_schema(*, include_insight: bool = True, include_hashtags: boo
                 "principle": {"type": "string"},
                 "principle_type": {"type": "string", "enum": ["direct", "abstracted"]},
                 "sensitive": {"type": "integer"},
+                "genre_frame": {"type": "string"},
             },
             "required": ["title", "principle", "principle_type", "sensitive"],
         },
@@ -221,6 +222,7 @@ def build_oia_json_schema(*, include_insight: bool = True, include_hashtags: boo
             "items": {
                 "type": "object",
                 "properties": {
+                    "bridge": {"type": "string"},
                     "for_whom": {"type": "string"},
                     "principle": {"type": "string"},
                     "question": {"type": "string"},
@@ -261,6 +263,35 @@ def build_oia_json_schema(*, include_insight: bool = True, include_hashtags: boo
                     },
                 },
                 "required": ["v", "note", "readings"],
+            },
+        },
+        "reading_lens": {
+            "type": "object",
+            "properties": {
+                "speaker_addressee": {"type": "string"},
+                "expectation_gap": {"type": "string"},
+                "trap_alert": {"type": "string"},
+            },
+        },
+        "parallel_comparison": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "parallel_ref": {"type": "string"},
+                    "only_here": {"type": "string"},
+                    "only_parallel": {"type": "string"},
+                    "editorial_shift": {"type": "string"},
+                },
+                "required": ["parallel_ref", "only_here", "only_parallel", "editorial_shift"],
+            },
+        },
+        "context_insight": {
+            "type": "object",
+            "properties": {
+                "background_lens": {"type": "string"},
+                "misreading_cleared": {"type": "string"},
+                "source_tags": {"type": "array", "items": {"type": "string"}},
             },
         },
         "glossary": {
@@ -355,6 +386,8 @@ def make_llm_caller(
                     "max_tokens": max_tokens,
                     "stream": False,
                 }
+                if not think:
+                    payload["reasoning_effort"] = "none"
                 if json_mode:
                     payload["response_format"] = {"type": "json_object"}
             else:

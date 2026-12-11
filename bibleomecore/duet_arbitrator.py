@@ -53,6 +53,35 @@ def _derive_peer_ollama_url(ensemble: Any) -> str:
     return "http://127.0.0.1:11434/api/chat"
 
 
+def _model_think_enabled(model_name: str) -> bool:
+    """Enable thinking for Gemma models; disable for Qwen dense models to avoid slow/truncated runs."""
+    return "qwen" not in (model_name or "").lower()
+
+
+def _make_role_caller(
+    api_url: str,
+    model: str,
+    *,
+    temperature: float,
+    think_timeout: int,
+    fast_timeout: int,
+    think_max_tokens: int,
+    fast_max_tokens: int,
+) -> Any:
+    """Build an Ollama caller whose think/json_mode/budget follow the model family rather than host/peer role."""
+    think = _model_think_enabled(model)
+    return make_llm_caller(
+        api_url=api_url,
+        model=model,
+        timeout=think_timeout if think else fast_timeout,
+        retries=1,
+        think=think,
+        json_mode=not think,
+        temperature=temperature,
+        max_tokens=think_max_tokens if think else fast_max_tokens,
+    )
+
+
 def _bibleome_core_meat(parsed: Any) -> str:
     """Extract core exegetical fields (including `insight`) so long OIA JSON never gets truncated."""
     if not isinstance(parsed, dict):
@@ -147,13 +176,13 @@ class BibleomeDuetArbitrator:
             audit_res = None
             human_res = None
             if isinstance(working, dict):
-                audit_host_call = make_llm_caller(
-                    api_url=host_url, model=host_model, timeout=120, retries=1,
-                    think=True, json_mode=False, temperature=0.15, max_tokens=3072,
+                audit_host_call = _make_role_caller(
+                    host_url, host_model, temperature=0.15,
+                    think_timeout=120, fast_timeout=120, think_max_tokens=3072, fast_max_tokens=768,
                 )
-                audit_peer_call = make_llm_caller(
-                    api_url=peer_url, model=peer_model, timeout=120, retries=1,
-                    think=False, json_mode=True, temperature=0.15, max_tokens=768,
+                audit_peer_call = _make_role_caller(
+                    peer_url, peer_model, temperature=0.15,
+                    think_timeout=120, fast_timeout=120, think_max_tokens=3072, fast_max_tokens=768,
                 )
                 audit_judge_call = make_llm_caller(
                     api_url=host_url, model=host_model, timeout=60, retries=1,
@@ -190,13 +219,13 @@ class BibleomeDuetArbitrator:
             # Phase B2 (Stage 1.5 Plan B-D1)
             if isinstance(working, dict):
                 try:
-                    ins_host_call = make_llm_caller(
-                        api_url=host_url, model=host_model, timeout=150, retries=1,
-                        think=True, json_mode=False, temperature=0.25, max_tokens=6000,
+                    ins_host_call = _make_role_caller(
+                        host_url, host_model, temperature=0.25,
+                        think_timeout=150, fast_timeout=200, think_max_tokens=6000, fast_max_tokens=2048,
                     )
-                    ins_peer_call = make_llm_caller(
-                        api_url=peer_url, model=peer_model, timeout=200, retries=1,
-                        think=False, json_mode=True, temperature=0.25, max_tokens=2048,
+                    ins_peer_call = _make_role_caller(
+                        peer_url, peer_model, temperature=0.25,
+                        think_timeout=150, fast_timeout=200, think_max_tokens=6000, fast_max_tokens=2048,
                     )
                     ins_judge_call = make_llm_caller(
                         api_url=host_url, model=host_model, timeout=90, retries=1,

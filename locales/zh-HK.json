@@ -10,9 +10,19 @@
   "min_tension_chars": 25,
   "max_title_hint": "12 CJK characters max, concise and natural",
   "default_bible_name": "Chinese Union Version Traditional (CUT 1919 和合本繁體)",
+  "fluency_pack": {
+    "enabled": true,
+    "scorer": "hk_zh",
+    "data_dir_env": "DEVOTION244_DATA_DIR",
+    "collocations_file": "hk_collocations.json",
+    "anchors_file": "hk_prefer_blacklist.json",
+    "score_threshold": 82.0,
+    "max_polish_tags": 6
+  },
   "style_guidelines": [
-    "Write crisp, idiomatic Traditional Chinese (Hong Kong) biblical scholarship; avoid stiff English calques, excessive passive voice (被視為/被解釋為), or three consecutive 的.",
-    "Align Scripture terminology and divine/place/person names with CUT (e.g. consistently use 「神」 rather than mixing 「上帝」 when CUT uses 神).",
+    "Preserve 100% of the original meaning, nuance, and context — never omit or flatten ideas just to make a sentence shorter.",
+    "Write crisp, idiomatic Traditional Chinese (Hong Kong) biblical scholarship: restructure English who/that/which relative clauses into natural Chinese verb clauses instead of stiff 「那些……的……的……」 pre-nominal modifiers; avoid Europeanized calques like 「賦予……的力量」, 「進行……」, 「針對……提出要求」, non-HK written verbs like 「藉由」「懷揣著」「提升到了」, excessive passive voice (被視為/被解釋為), or three consecutive 的.",
+    "Align all direct Scripture quotations (especially quoted biblical sentences) and divine/place/person names verbatim with CUT (e.g. consistently use 「神」 rather than mixing 「上帝」 when CUT uses 神).",
     "Keep Hebrew/Greek original script glyphs in prose whenever the English source cites an original word or Latin transliteration (never leave Latin transliterations like Elohim, ki, wayyetsê, Qal, Piel).",
     "Every glossary[].zh entry must give 1–2 concise contextual meanings separated by ／ (never paste long dictionary synonym lists)."
   ],
@@ -52,7 +62,22 @@
     ["\\bYiqtol\\b", "未完成式"],
     ["\\bQal\\b", "卡爾詞幹"],
     ["\\bAorist\\b", "不定過去式"],
+    ["領導者", "領袖"],
+    ["被視為", "視為"],
+    ["被解釋為", "解作"],
     ["後代世代", "後代"],
+    ["藉由", "藉著"],
+    ["懷揣著", "心懷"],
+    ["懷揣", "心懷"],
+    ["提升到了", "提升至"],
+    ["不僅僅是", "不單是"],
+    ["不僅僅", "不單"],
+    ["依序", "依次"],
+    ["作為一種", "作為"],
+    ["個體特質", "個人特質"],
+    ["做出決定", "作出決定"],
+    ["做出回應", "作出回應"],
+    ["做出選擇", "作出選擇"],
     ["\\s+([。，、；：？！）」』])", "\\1"],
     ["([（「『])\\s+", "\\1"]
   ],
@@ -66,6 +91,11 @@
       "english": "The use of 'We' is viewed by covenant theologians as deliberation within the divine council.",
       "bad_literal": "「我們」的使用被聖約神學家視為天上的眾神議會內部的集體決策。",
       "good_native": "聖約神學將「我們」理解為神在天上議會中的莊嚴商議。"
+    },
+    {
+      "english": "Leaders who hesitate to ask specific people for their unique gifts or needs",
+      "bad_literal": "那些猶豫是否要針對特定人的獨特恩賜或需求提出要求的領導者",
+      "good_native": "面對具體對象時，猶豫是否該主動詢問其獨特恩賜或需要的領袖"
     }
   ]
 }

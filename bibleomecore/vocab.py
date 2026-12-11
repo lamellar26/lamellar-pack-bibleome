@@ -29,7 +29,11 @@ OBS_KIND = {
     "grammar":   {"zh-HK": "語法形態", "en": "Grammar"},
     "structure": {"zh-HK": "結構", "en": "Structure"},
     "quote":     {"zh-HK": "引用舊約", "en": "OT quotation"},
-    "omission":  {"zh-HK": "刻意不提", "en": "Notable omission"},
+    "omission":      {"zh-HK": "刻意不提", "en": "Notable omission"},
+    "voice_silence": {"zh-HK": "語態與沉默", "en": "Voice & Silence"},
+    "parallel_diff": {"zh-HK": "平行差異", "en": "Parallel Diff"},
+    "lexical_trap":  {"zh-HK": "用詞與譯差", "en": "Lexical & Translation"},
+    "macro_frame":   {"zh-HK": "文體與結構", "en": "Genre & Frame"},
 }
 
 SEG_BASIS = {
